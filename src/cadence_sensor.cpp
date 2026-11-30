@@ -12,34 +12,43 @@ void CadenceSensor::begin() {
 #endif
 }
 
+void CadenceSensor::setMillisReader(MillisReader reader) {
+    _millisReader = reader;
+}
+
 void IRAM_ATTR CadenceSensor::isrRouter(void* arg) {
 #ifdef ARDUINO
-    static_cast<CadenceSensor*>(arg)->recordPulseMs(millis());
+    auto* self = static_cast<CadenceSensor*>(arg);
+    uint32_t nowMs = millis();
+    portENTER_CRITICAL_ISR(&self->_mux);
+    self->recordPulseUnlocked(nowMs);
+    portEXIT_CRITICAL_ISR(&self->_mux);
 #else
     (void)arg;
 #endif
 }
 
-void IRAM_ATTR CadenceSensor::recordPulseMs(uint32_t nowMs) {
+void IRAM_ATTR CadenceSensor::recordPulseUnlocked(uint32_t nowMs) {
     if (!_hasPulse) {
         _hasPulse = true;
         _lastPulseMs = nowMs;
+        _instantRpm = 0;
         _revolutions = _revolutions + 1;
         return;
     }
 
     uint32_t dtMs = nowMs - _lastPulseMs;
-    if (dtMs < _debounceMs) {
-        return; // Ignore reed-switch contact bounce
+    if (dtMs == 0 || dtMs < _debounceMs) {
+        return; // Ignore zero-delta / reed-switch contact & release bounce
     }
 
     _lastPulseMs = nowMs;
     _revolutions = _revolutions + 1;
 
-    if (dtMs <= _stopTimeoutMs && dtMs > 0) {
+    if (dtMs <= _stopTimeoutMs) {
         uint32_t rpm = (60000U + (dtMs / 2U)) / dtMs;
-        if (rpm > 250U) {
-            rpm = 250U;
+        if (rpm > kMaxRpm) {
+            rpm = kMaxRpm;
         }
         _instantRpm = static_cast<uint16_t>(rpm);
     } else {
@@ -47,48 +56,95 @@ void IRAM_ATTR CadenceSensor::recordPulseMs(uint32_t nowMs) {
     }
 }
 
-uint16_t CadenceSensor::getRpm(uint32_t nowMs) const {
+void CadenceSensor::recordPulseMs(uint32_t nowMs) {
 #ifdef ARDUINO
-    noInterrupts();
+    portENTER_CRITICAL(&_mux);
+    recordPulseUnlocked(nowMs);
+    portEXIT_CRITICAL(&_mux);
+#else
+    recordPulseUnlocked(nowMs);
 #endif
-    bool hasPulse = _hasPulse;
-    uint32_t lastMs = _lastPulseMs;
-    uint16_t rpm = _instantRpm;
-#ifdef ARDUINO
-    interrupts();
-#endif
+}
 
-    if (!hasPulse || (nowMs - lastMs) > _stopTimeoutMs) {
-        return 0;
+CadenceSensor::Snapshot CadenceSensor::snapshotUnlocked(uint32_t nowMs) const {
+    uint32_t revs = _revolutions;
+    if (!_hasPulse) {
+        return {0, revs};
     }
-    return rpm;
+
+    uint32_t lastMs = _lastPulseMs;
+    // Guard against small backward skew if an ISR recorded a pulse across a 1ms tick
+    // just after a caller sampled an explicit nowMs outside the spinlock.
+    uint32_t backwardSkew = lastMs - nowMs;
+    if (backwardSkew > 0 && backwardSkew < 1000U) {
+        return {_instantRpm, revs};
+    }
+
+    uint32_t elapsedMs = nowMs - lastMs;
+    if (elapsedMs > _stopTimeoutMs) {
+        // Latch stopped state so 32-bit millis() wraparound (~49.7 days later)
+        // never replays stale RPM or treats a lone pulse as a two-pulse interval.
+        _hasPulse = false;
+        _instantRpm = 0;
+        return {0, revs};
+    }
+
+    return {_instantRpm, revs};
+}
+
+CadenceSensor::Snapshot CadenceSensor::getSnapshot(uint32_t nowMs) const {
+#ifdef ARDUINO
+    portENTER_CRITICAL(&_mux);
+    Snapshot snap = snapshotUnlocked(nowMs);
+    portEXIT_CRITICAL(&_mux);
+    return snap;
+#else
+    return snapshotUnlocked(nowMs);
+#endif
+}
+
+CadenceSensor::Snapshot CadenceSensor::getSnapshot() const {
+    if (_millisReader != nullptr) {
+        return getSnapshot(_millisReader());
+    }
+#ifdef ARDUINO
+    // Sample millis() inside the critical section so ISR preemption cannot advance
+    // _lastPulseMs ahead of nowMs.
+    portENTER_CRITICAL(&_mux);
+    uint32_t nowMs = millis();
+    Snapshot snap = snapshotUnlocked(nowMs);
+    portEXIT_CRITICAL(&_mux);
+    return snap;
+#else
+    return snapshotUnlocked(_lastPulseMs);
+#endif
+}
+
+uint16_t CadenceSensor::getRpm(uint32_t nowMs) const {
+    return getSnapshot(nowMs).rpm;
 }
 
 uint16_t CadenceSensor::getRpm() const {
-#ifdef ARDUINO
-    return getRpm(millis());
-#else
-    return getRpm(_lastPulseMs);
-#endif
+    return getSnapshot().rpm;
 }
 
 uint32_t CadenceSensor::getRevolutions() const {
 #ifdef ARDUINO
-    noInterrupts();
-#endif
+    portENTER_CRITICAL(&_mux);
     uint32_t revs = _revolutions;
-#ifdef ARDUINO
-    interrupts();
-#endif
+    portEXIT_CRITICAL(&_mux);
     return revs;
+#else
+    return _revolutions;
+#endif
 }
 
 void CadenceSensor::resetRevolutions() {
 #ifdef ARDUINO
-    noInterrupts();
-#endif
+    portENTER_CRITICAL(&_mux);
     _revolutions = 0;
-#ifdef ARDUINO
-    interrupts();
+    portEXIT_CRITICAL(&_mux);
+#else
+    _revolutions = 0;
 #endif
 }

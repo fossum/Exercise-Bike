@@ -9,8 +9,9 @@
 
 #ifndef PIO_UNIT_TESTING
 
-// Set to 1 to enable potentiometer & motor Serial log output (including the 200ms status line).
-// Set to 0 to silence pot/motor Serial logs so BLE TX/RX logs are easy to read.
+// Set to 1 to enable the 200ms periodic potentiometer & motor status stream on Serial.
+// Set to 0 (default) to silence periodic 5Hz status lines while keeping startup,
+// manual-override, level-change, and hard end-stop safety warnings active.
 #ifndef ENABLE_POT_MOTOR_LOGS
 #define ENABLE_POT_MOTOR_LOGS 0
 #endif
@@ -38,6 +39,11 @@ int levelToTargetADC(int level) {
     return map(level, 1, 32, MIN_SAFE_ADC, MAX_SAFE_ADC);
 }
 
+int adcToLevel(int rawAdc) {
+    int clampedADC = constrain(rawAdc, MIN_SAFE_ADC, MAX_SAFE_ADC);
+    return map(clampedADC, MIN_SAFE_ADC, MAX_SAFE_ADC, 1, 32);
+}
+
 void setup() {
     Serial.begin(115200);
 
@@ -48,10 +54,10 @@ void setup() {
 
     // Sync initial encoder level to the current physical potentiometer position.
     // Set targetADC to clampedADC on boot so integer map() quantization does not
-    // move the motor until the user actually turns the encoder.
+    // move the motor until the user actually turns the encoder or BLE commands a level.
     int initialADC = pot.read().getRaw();
     int clampedADC = constrain(initialADC, MIN_SAFE_ADC, MAX_SAFE_ADC);
-    int initialLevel = map(clampedADC, MIN_SAFE_ADC, MAX_SAFE_ADC, 1, 32);
+    int initialLevel = adcToLevel(initialADC);
     encoder.setLevel(initialLevel);
     encoder.hasChanged(); // Clear initial change flag
     targetADC = clampedADC;
@@ -62,13 +68,11 @@ void setup() {
     bikeBle.begin();
 
     Serial.println("\n--- Exercise Bike Resistance Controller ---");
-#if ENABLE_POT_MOTOR_LOGS
     Serial.printf("Initial Level: %2d / 32  |  Pot ADC: %4d  |  Target ADC: %4d\n",
                   initialLevel, initialADC, targetADC);
     Serial.println("Turn encoder to set level (1-32), or send 'f', 'r', 's' for manual override.");
-#else
-    Serial.printf("[Config] Pot & motor logs DISABLED (ENABLE_POT_MOTOR_LOGS=0). Initial Level: %2d / 32\n",
-                  initialLevel);
+#if !ENABLE_POT_MOTOR_LOGS
+    Serial.println("[Config] Periodic 200ms pot/motor status stream muted (ENABLE_POT_MOTOR_LOGS=0).");
 #endif
 }
 
@@ -76,47 +80,48 @@ void loop() {
     PotentiometerReading reading = pot.read();
     int adc = reading.getRaw();
 
-    // 1. Process incoming BLE commands and push telemetry updates first
-    //    so any tablet-commanded resistance change sets encoder level before step 2.
-    bikeBle.update(encoder.getLevel(), cadence.getRpm(), cadence.getRevolutions());
+    // 1. Hard safety cutoff near the ends of the potentiometer track (evaluated FIRST
+    //    before any BLE processing or Serial logging can introduce latency).
+    if (motor.getDirection() == MotorDirection::Forward && adc >= MAX_SAFE_ADC) {
+        Serial.println("Reached MAX safe limit! Stopping.");
+        motor.stop();
+    } else if (motor.getDirection() == MotorDirection::Reverse && adc <= MIN_SAFE_ADC) {
+        Serial.println("Reached MIN safe limit! Stopping.");
+        motor.stop();
+    }
 
-    // 2. Check for Rotary Encoder or BLE-commanded level changes
+    // 2. Process incoming BLE commands and push telemetry updates using an atomic
+    //    cadence snapshot and true physical resistance during manual override.
+    CadenceSensor::Snapshot cadenceSnap = cadence.getSnapshot();
+    int reportedLevel = autoControlEnabled ? encoder.getLevel() : adcToLevel(adc);
+    bikeBle.update(reportedLevel, cadenceSnap.rpm, cadenceSnap.revolutions);
+
+    // 3. Check for Rotary Encoder or BLE-commanded level changes
     if (encoder.hasChanged()) {
         int level = encoder.getLevel();
         targetADC = levelToTargetADC(level);
         autoControlEnabled = true;
 
-#if ENABLE_POT_MOTOR_LOGS
         Serial.printf("Resistance Level: %2d / 32  |  Target ADC: %4d\n", level, targetADC);
-#endif
     }
 
-    // 2. Check for Serial commands ('f', 'r', 's') for manual override
+    // 4. Check for Serial commands ('f', 'r', 's') for manual override
     if (Serial.available() > 0) {
         char c = static_cast<char>(Serial.read());
         if (c == 'f' || c == 'r' || c == 's') {
             autoControlEnabled = false;
             motor.setModeChar(c, MOTOR_SPEED_PERCENT);
-#if ENABLE_POT_MOTOR_LOGS
+            if (c == 's') {
+                // Keep encoder level aligned with new physical stopped position without re-enabling auto mode
+                encoder.setLevel(adcToLevel(adc));
+                encoder.hasChanged();
+                targetADC = constrain(adc, MIN_SAFE_ADC, MAX_SAFE_ADC);
+            }
             Serial.printf("Manual override: '%c'\n", c);
-#endif
         }
     }
 
-    // 3. Hard safety cutoff near the ends of the potentiometer track
-    if (motor.getDirection() == MotorDirection::Forward && adc >= MAX_SAFE_ADC) {
-#if ENABLE_POT_MOTOR_LOGS
-        Serial.println("Reached MAX safe limit! Stopping.");
-#endif
-        motor.stop();
-    } else if (motor.getDirection() == MotorDirection::Reverse && adc <= MIN_SAFE_ADC) {
-#if ENABLE_POT_MOTOR_LOGS
-        Serial.println("Reached MIN safe limit! Stopping.");
-#endif
-        motor.stop();
-    }
-
-    // 4. Closed-loop position control when in automatic (encoder) mode
+    // 5. Closed-loop position control when in automatic (encoder / BLE) mode
     if (autoControlEnabled) {
         int error = targetADC - adc;
         if (abs(error) <= ADC_DEADBAND) {
@@ -131,12 +136,13 @@ void loop() {
     }
 
 #if ENABLE_POT_MOTOR_LOGS
-    // 5. Periodic status print (every 200ms) while running a fast 10ms control loop
+    // 6. Periodic status print (every 200ms) while running a fast 10ms control loop
     uint32_t now = millis();
     if (now - lastPrintMs >= 200) {
         lastPrintMs = now;
         Serial.printf("Level: %2d/32  |  Target ADC: %4d  |  Pot ADC: %4d  |  Mode: %c\n",
-                      encoder.getLevel(), targetADC, adc, motor.getModeChar());
+                      autoControlEnabled ? encoder.getLevel() : adcToLevel(adc),
+                      targetADC, adc, motor.getModeChar());
     }
 #endif
 
@@ -144,14 +150,4 @@ void loop() {
 }
 
 #endif // PIO_UNIT_TESTING
-#else // !ARDUINO
-
-#ifndef PIO_UNIT_TESTING
-int main(int argc, char **argv) {
-    (void)argc;
-    (void)argv;
-    return 0;
-}
-#endif // PIO_UNIT_TESTING
-
 #endif // ARDUINO
