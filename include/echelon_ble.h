@@ -143,6 +143,8 @@ private:
                     const char* label) const;
 };
 
+class BleServerManager;
+
 class EchelonBLE {
 public:
     using ResistanceCallback = EchelonSession::ResistanceCallback;
@@ -153,7 +155,10 @@ public:
     EchelonBLE(const EchelonBLE&) = delete;
     EchelonBLE& operator=(const EchelonBLE&) = delete;
 
+    // Standalone initialization (creates its own BLEServer and starts Echelon-only advertising)
     void begin();
+    // Shared-server initialization (attaches 0x69f0/0x69f1 to an existing BleServerManager)
+    void begin(BleServerManager& serverManager);
     void update(int currentResistance, uint16_t currentCadenceRpm, uint32_t totalRevolutions);
     void notifyResistance(int level);
     void notifyWorkoutStatus(uint16_t rpm, uint16_t elapsedSeconds, uint32_t revolutions);

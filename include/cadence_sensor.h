@@ -15,8 +15,10 @@ public:
     static constexpr uint32_t kDefaultStopTimeoutMs = 3000;
 
     struct Snapshot {
-        uint16_t rpm;
-        uint32_t revolutions;
+        uint16_t rpm = 0;
+        uint32_t revolutions = 0;
+        uint32_t lastPulseMs = 0;
+        bool hasPulse = false;
     };
 
     using MillisReader = uint32_t (*)();

@@ -114,12 +114,61 @@ void test_cadence_stop_timeout_latches_against_rollover(void) {
     TEST_ASSERT_EQUAL_UINT32(0, sensor.getRevolutions());
 }
 
+void test_cadence_snapshot_exposes_last_pulse_and_has_pulse(void) {
+    CadenceSensor sensor(CADENCE_PIN);
+
+    // Before first pulse
+    CadenceSensor::Snapshot snap = sensor.getSnapshot(0);
+    TEST_ASSERT_EQUAL_UINT16(0, snap.rpm);
+    TEST_ASSERT_EQUAL_UINT32(0, snap.revolutions);
+    TEST_ASSERT_EQUAL_UINT32(0, snap.lastPulseMs);
+    TEST_ASSERT_FALSE(snap.hasPulse);
+
+    // After priming pulse
+    sensor.recordPulseMs(3000);
+    snap = sensor.getSnapshot(3000);
+    TEST_ASSERT_EQUAL_UINT16(0, snap.rpm);
+    TEST_ASSERT_EQUAL_UINT32(1, snap.revolutions);
+    TEST_ASSERT_EQUAL_UINT32(3000, snap.lastPulseMs);
+    TEST_ASSERT_TRUE(snap.hasPulse);
+
+    // After second pulse at t = 4000ms => 60 RPM
+    sensor.recordPulseMs(4000);
+    snap = sensor.getSnapshot(4000);
+    TEST_ASSERT_EQUAL_UINT16(60, snap.rpm);
+    TEST_ASSERT_EQUAL_UINT32(2, snap.revolutions);
+    TEST_ASSERT_EQUAL_UINT32(4000, snap.lastPulseMs);
+    TEST_ASSERT_TRUE(snap.hasPulse);
+
+    // Sub-second backward ISR skew preserves lastPulseMs and hasPulse == true
+    snap = sensor.getSnapshot(3999);
+    TEST_ASSERT_EQUAL_UINT16(60, snap.rpm);
+    TEST_ASSERT_EQUAL_UINT32(2, snap.revolutions);
+    TEST_ASSERT_EQUAL_UINT32(4000, snap.lastPulseMs);
+    TEST_ASSERT_TRUE(snap.hasPulse);
+
+    // After stop timeout (> 3000ms), rpm drops to 0, hasPulse latches false, lastPulseMs preserved
+    snap = sensor.getSnapshot(8000);
+    TEST_ASSERT_EQUAL_UINT16(0, snap.rpm);
+    TEST_ASSERT_EQUAL_UINT32(2, snap.revolutions);
+    TEST_ASSERT_EQUAL_UINT32(4000, snap.lastPulseMs);
+    TEST_ASSERT_FALSE(snap.hasPulse);
+
+    // Subsequent stationary reads keep lastPulseMs stable
+    snap = sensor.getSnapshot(15000);
+    TEST_ASSERT_EQUAL_UINT16(0, snap.rpm);
+    TEST_ASSERT_EQUAL_UINT32(2, snap.revolutions);
+    TEST_ASSERT_EQUAL_UINT32(4000, snap.lastPulseMs);
+    TEST_ASSERT_FALSE(snap.hasPulse);
+}
+
 int runUnityTests(void) {
     UNITY_BEGIN();
     RUN_TEST(test_cadence_initial_and_first_pulse_priming);
     RUN_TEST(test_cadence_debounce_and_max_rpm_alignment);
     RUN_TEST(test_cadence_isr_preemption_backward_skew_does_not_underflow);
     RUN_TEST(test_cadence_stop_timeout_latches_against_rollover);
+    RUN_TEST(test_cadence_snapshot_exposes_last_pulse_and_has_pulse);
     return UNITY_END();
 }
 
