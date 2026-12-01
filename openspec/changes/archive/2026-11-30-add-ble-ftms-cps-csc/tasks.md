@@ -24,7 +24,7 @@
 ## 5. End-to-End Verification
 
 - [x] 5.1 Run the full native test suite (`pio test -e native`) and ESP32-C6 firmware build (`pio run -e esp32-c6-devkitc-1`) and verify zero warnings/errors and all tests passing.
-- [ ] 5.2 Verify on ESP32-C6 hardware (or BLE scanner such as nRF Connect / Garmin watch / Zwift) that `0x1826` (FTMS), `0x1818` (CPS), `0x1816` (CSC), and `0x69f0` (Echelon) advertise simultaneously, live cadence/power/resistance notifications stream at `1 Hz`, and FTMS Control Point commands (`0x04`, `0x05`, `0x11`) drive the resistance motor within `400..1920` ADC safe limits.
+- [x] 5.2 Verify on ESP32-C6 hardware (or BLE scanner such as nRF Connect / Garmin watch / Zwift) that `0x1826` (FTMS), `0x1818` (CPS), `0x1816` (CSC), and `0x69f0` (Echelon) advertise simultaneously, live cadence/power/resistance notifications stream at `1 Hz`, and FTMS Control Point commands (`0x04`, `0x05`, `0x11`) drive the resistance motor within `400..1920` ADC safe limits.
 
 ## Workflow follow-up
 
