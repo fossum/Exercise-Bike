@@ -1,130 +1,51 @@
-# Exercise Bike Resistance Controller — Wi-Fi OTA Updates
+# Exercise Bike Firmware (ESP32-C6)
 
-On-demand, BLE-triggered Wi-Fi Over-The-Air (OTA) firmware updates (`espota` over mDNS) for the ESP32-C6 exercise bike resistance controller.
+Custom PlatformIO / Arduino firmware for the `esp32-c6-devkitc-1` that drives a motorized exercise bike resistance actuator, reads potentiometer position, rotary encoder input, and reed-switch cadence, and exposes Bluetooth Low Energy (BLE) fitness services (Echelon BLE, FTMS, CPS, and CSC) plus on-demand BLE-triggered Wi-Fi OTA updates.
 
-Wi-Fi remains completely off (`WIFI_OFF`) at boot and during normal workouts so there is no 2.4 GHz radio contention with BLE (`Echelon`, `FTMS`, `CPS`, `CSC`). When an update is needed, OTA mode is activated over BLE, locking down the resistance motor while firmware is transferred wirelessly.
+See [`docs/pinouts.md`](docs/pinouts.md) for wiring and GPIO assignments, [`docs/wifi-ota.md`](docs/wifi-ota.md) for Wi-Fi OTA setup and usage, and [`platformio.ini`](platformio.ini) for build and test environments.
 
-> Hardware wiring and pin assignments are documented in [docs/pinouts.md](docs/pinouts.md).
+## Wi-Fi OTA Firmware Updates (Quick Start)
 
----
+Wi-Fi stays off during normal workouts and is activated on demand via the BLE Maintenance/OTA service (`e5c4e100-45f2-11e7-9598-0800200c9a66`), locking out motor movement while updating:
 
-## How It Works
+1. Copy [`platformio_override.ini.example`](platformio_override.ini.example) to `platformio_override.ini` (gitignored) and set `OTA_WIFI_SSID` / `OTA_WIFI_PASSWORD` (or pass them via `PLATFORMIO_BUILD_FLAGS`; omitting credentials builds cleanly with OTA disabled).
+2. Flash once over USB serial to apply the `default_8MB.csv` dual-slot OTA partition layout: `pio run -e esp32-c6-devkitc-1 -t upload`.
+3. Write `START` (`0x01`) to BLE Control (`e5c4e101-45f2-11e7-9598-0800200c9a66`), wait for Status (`e5c4e102-...`) to report `READY`, and push wirelessly via `pio run -e esp32-c6-devkitc-1-ota -t upload`.
 
-1. **Normal operation (`IDLE`)**: Wi-Fi is off. The controller advertises its BLE fitness services as `ECHEX-5s-109843` and runs the 10 ms resistance control loop.
-2. **BLE trigger (`CONNECTING` → `READY`)**: Writing a start command to the BLE Maintenance/OTA Control characteristic stops and locks out the resistance motor, connects to the compile-time Wi-Fi network, starts mDNS (`<hostname>.local`) and the unauthenticated `ArduinoOTA` (`espota`) listener on port `3232`, and notifies subscribers with `READY <ip> <hostname>.local:<port>`.
-3. **Wireless upload (`UPDATING`)**: PlatformIO pushes the firmware binary over Wi-Fi (`pio run -e esp32-c6-devkitc-1-ota -t upload`), emitting progress milestones (`0%`, every `10%`, `100%`) before rebooting into the new OTA partition.
-4. **Boot verification & rollback**: The firmware defers ESP32-C6 OTA image confirmation (`verifyRollbackLater()`) until peripheral, BLE, and OTA initialization finish in `setup()`, then calls `esp_ota_mark_app_valid_cancel_rollback()`. If a bad image fails before completing `setup()`, the bootloader automatically rolls back to the previous working slot on reset.
-5. **Clean teardown**: Cancelling via BLE, hitting the `OTA_TIMEOUT_MS` inactivity timer, failing Wi-Fi association, or hitting an OTA error stops `ArduinoOTA`/mDNS, turns Wi-Fi off, resynchronizes the controller to the physical potentiometer position, and returns to `IDLE` without requiring a reboot.
+See [`docs/wifi-ota.md`](docs/wifi-ota.md) for full details on compile-time flags, GATT status values, motor safety lockdown, and boot rollback verification.
 
 ---
 
-## Compile-Time Configuration
+> [!CAUTION]
+> **READ THIS DISCLAIMER CAREFULLY BEFORE BUILDING, WIRING, FLASHING, OR OPERATING THIS PROJECT.**
+> Modifying exercise equipment and connecting custom electronics involves serious risks of electrical damage, mechanical failure, fire, and personal injury. By using any code, schematics, pinouts, or documentation in this repository, you assume all risks and full responsibility for your actions.
 
-Wi-Fi and OTA settings are provided at compile time via `-D` build flags (with no secrets committed to git).
+## Disclaimer, Warranty, and Limitation of Liability
 
-| Build Flag | Required | Default | Description |
-| --- | --- | --- | --- |
-| `OTA_WIFI_SSID` | Paired with password | *(unset)* | Wi-Fi SSID string literal (must be non-empty when set). |
-| `OTA_WIFI_PASSWORD` | Paired with SSID | *(unset)* | Wi-Fi password string literal (`""` allowed for open networks). |
-| `OTA_HOSTNAME` | No | `"exercise-bike"` | mDNS hostname (`<hostname>.local`). Must be non-empty. |
-| `OTA_PORT` | No | `3232` | `espota` UDP/TCP port (`1..65535`). |
-| `OTA_TIMEOUT_MS` | No | `300000` | Inactivity timeout in `READY` state before turning Wi-Fi off (ms). |
-| `OTA_WIFI_CONNECT_TIMEOUT_MS` | No | `30000` | Maximum wait for Wi-Fi STA association (ms). |
+### 1. Use at Your Own Risk
+This project—including all source code, firmware, wiring tables, pinouts, specifications, and documentation—is an experimental, hobbyist DIY project provided strictly for educational and informational purposes. You are solely responsible for verifying all electrical connections, voltage levels, current limits, polarity, mechanical end-stops, and firmware behavior before applying power or riding any modified equipment.
 
-- **Omitting credentials**: If neither `OTA_WIFI_SSID` nor `OTA_WIFI_PASSWORD` is defined, the project builds cleanly with `OTA_ENABLED=0` (Wi-Fi and the BLE OTA service are omitted).
-- **Invalid config**: Defining only one of `OTA_WIFI_SSID` / `OTA_WIFI_PASSWORD`, an empty `OTA_WIFI_SSID` or `OTA_HOSTNAME`, or an out-of-range `OTA_PORT` fails at compile time.
-- **Authentication**: Local-LAN `espota` does not use an OTA password; exposure is limited by on-demand BLE activation and `OTA_TIMEOUT_MS`.
+### 2. Electrical, Mechanical, and Personal Safety Hazards
+- **Electrical & Fire Risk:** Incorrect wiring, reverse polarity, short circuits, improper voltage regulation (such as applying 5V or 12V to 3.3V logic/ADC pins), or stalled/overdriven motors can permanently destroy microcontrollers, motor drivers, sensors, or power supplies and may create an overheating or fire hazard.
+- **Mechanical & Riding Risk:** Software bugs, sensor faults, potentiometer wear, or unexpected BLE commands can cause the resistance motor to move unexpectedly, bind against physical stops, or abruptly change pedaling resistance while in use, which may cause mechanical damage or personal injury.
+- **Manufacturer Warranty:** Opening, rewiring, or modifying a commercial exercise bike will likely void the manufacturer's warranty and may violate the manufacturer's terms of use.
 
-### Option A: Local `platformio_override.ini` (Recommended)
+### 3. Not Certified / Not for Medical or Safety-Critical Use
+This hardware and firmware design has **not** been tested, certified, or approved by any regulatory, safety, or standards body (including UL, CE, FCC, or medical device authorities). Reported fitness metrics (including cadence, resistance level, and estimated power) are approximations and are not guaranteed to be accurate. Do not rely on this project for medical, diagnostic, therapeutic, or safety-critical applications.
 
-Copy the tracked template [platformio_override.ini.example](platformio_override.ini.example) to `platformio_override.ini` (already listed in `.gitignore`):
+### 4. No Affiliation & Trademarks
+This is an independent, unofficial project and is **not** affiliated with, endorsed by, sponsored by, or associated with Echelon Fitness Multimedia, LLC or any other equipment or fitness-app manufacturer. All product names, logos, brands, and trademarks referenced in this repository are the property of their respective owners and are used solely for identification and interoperability purposes.
 
-```ini
-[env:esp32-c6-devkitc-1]
-build_flags =
-    -DOTA_WIFI_SSID=\"YourWiFiSSID\"
-    -DOTA_WIFI_PASSWORD=\"YourWiFiPassword\"
-    ; Optional overrides:
-    ; -DOTA_HOSTNAME=\"exercise-bike\"
-    ; -DOTA_PORT=3232
-    ; -DOTA_TIMEOUT_MS=300000
-    ; -DOTA_WIFI_CONNECT_TIMEOUT_MS=30000
-```
+### 5. Disclaimer of Warranty
+THE SOFTWARE, FIRMWARE, HARDWARE DESIGNS, PINOUTS, AND DOCUMENTATION IN THIS REPOSITORY ARE PROVIDED **"AS IS"** AND **"AS AVAILABLE"**, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, ACCURACY, RELIABILITY, SAFETY, AND NON-INFRINGEMENT. THE AUTHOR(S) AND CONTRIBUTORS MAKE NO REPRESENTATIONS OR WARRANTIES THAT THIS PROJECT WILL MEET YOUR REQUIREMENTS, OPERATE WITHOUT INTERRUPTION OR ERROR, OR BE COMPATIBLE WITH ANY SPECIFIC HARDWARE OR THIRD-PARTY APPLICATION.
 
-`platformio.ini` loads `platformio_override.ini` via `extra_configs`, and `[env:esp32-c6-devkitc-1-ota]` automatically inherits `build_flags` from `[env:esp32-c6-devkitc-1]`.
-
-### Option B: Command-Line `PLATFORMIO_BUILD_FLAGS`
-
-```bash
-PLATFORMIO_BUILD_FLAGS='-DOTA_WIFI_SSID=\"YourWiFiSSID\" -DOTA_WIFI_PASSWORD=\"YourWiFiPassword\"' \
-  pio run -e esp32-c6-devkitc-1-ota -t upload
-```
+### 6. Limitation of Liability
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE AUTHOR(S), CONTRIBUTORS, OR MAINTAINERS OF THIS REPOSITORY BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY—WHETHER IN AN ACTION OF CONTRACT, TORT (INCLUDING NEGLIGENCE), STRICT LIABILITY, OR OTHERWISE—ARISING FROM, OUT OF, OR IN CONNECTION WITH THE USE, MODIFICATION, OR INABILITY TO USE THIS PROJECT. THIS INCLUDES, WITHOUT LIMITATION, ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, PUNITIVE, OR CONSEQUENTIAL DAMAGES, PERSONAL INJURY, PROPERTY DAMAGE, EQUIPMENT OR HARDWARE DESTRUCTION, DATA LOSS, OR LOSS OF PROFITS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
 
 ---
 
-## First-Time USB Flash (Required Once)
+## License
 
-[platformio.ini](platformio.ini) uses `board_build.partitions = default_8MB.csv` (dual `0x330000` / ~3.19 MiB `app0`/`app1` OTA slots) instead of the smaller `default.csv` layout. Because partition offsets changed, **flash the OTA-enabled build once over USB serial** before using wireless OTA:
+Copyright (C) 2026 Eric Fossum
 
-```bash
-pio run -e esp32-c6-devkitc-1 -t upload
-```
-
----
-
-## Triggering & Uploading an OTA Update
-
-### 1. BLE Maintenance/OTA GATT Service
-
-Connect to **`ECHEX-5s-109843`** with a BLE GATT client (e.g., nRF Connect) and open the Maintenance/OTA service (discovered via GATT; not included in the 31-byte legacy advertising PDUs):
-
-- **Service UUID**: `e5c4e100-45f2-11e7-9598-0800200c9a66`
-- **Control Characteristic** (`e5c4e101-45f2-11e7-9598-0800200c9a66`, `Write` / `Write Without Response`):
-  - **Start OTA**: `0x01` (byte) or `"START"` / `"1"` (UTF-8, case-insensitive, optional `\r`/`\n`)
-  - **Cancel OTA**: `0x00` (byte) or `"STOP"` / `"CANCEL"` / `"0"` (ignored once a flash write is active in `UPDATING`)
-- **Status Characteristic** (`e5c4e102-45f2-11e7-9598-0800200c9a66`, `Read` / `Notify`):
-  - `IDLE` — Wi-Fi off, normal operation
-  - `CONNECTING` — Associating with Wi-Fi STA
-  - `READY <ip> <hostname>.local:<port>` — Waiting for `espota` upload
-  - `UPDATING <pct>%` — Writing firmware (`0%`, every `10%`, `100%`)
-  - `ERROR <reason>` followed by `IDLE (err: <reason>)` — Failed attempt (Wi-Fi turned off; ready to retry via BLE without rebooting)
-
-> OTA mode remains active if the triggering BLE client disconnects so you can trigger from a phone and upload from a laptop.
-
-### 2. Push Firmware Over Wi-Fi
-
-Once Status reports `READY <ip> exercise-bike.local:3232`:
-
-```bash
-pio run -e esp32-c6-devkitc-1-ota -t upload
-```
-
-If you changed `OTA_HOSTNAME` or `OTA_PORT`, or if mDNS is unavailable on your network, override `upload_port` / `upload_flags` in `platformio_override.ini` or on the CLI:
-
-```bash
-pio run -e esp32-c6-devkitc-1-ota -t upload --upload-port 192.168.0.195
-```
-
----
-
-## Motor Safety Behavior
-
-- Entering OTA mode immediately stops the motor, disables automatic resistance control, and cancels any active FTMS ERG or Simulation mode.
-- While OTA mode is active (`CONNECTING`, `READY`, or `UPDATING`), rotary encoder turns, Echelon `0xB1` commands, FTMS Control Point resistance commands, and serial `'f'`/`'r'` drive commands are ignored.
-- Exiting OTA mode without a reboot (via BLE cancel, timeout, or error) re-reads and clamps the potentiometer ADC (`400..1920`), resynchronizes the encoder level and `targetADC`, and leaves the motor stationary until a new input arrives.
-
----
-
-## Verification & Tests
-
-Run the native unit test suite (including `test_wifi_ota` covering command parsing, queue bounds, state transitions, timeouts, cancel lockout, disconnect persistence, and error recovery):
-
-```bash
-pio test -e native
-```
-
-Build the default (`OTA_ENABLED=0`) firmware without credentials:
-
-```bash
-pio run -e esp32-c6-devkitc-1
-```
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See the [`LICENSE`](LICENSE) file for the full license text.
