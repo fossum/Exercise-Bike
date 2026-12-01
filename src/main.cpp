@@ -1,7 +1,9 @@
 #ifdef ARDUINO
 #include <Arduino.h>
+#include "ble_server_manager.h"
 #include "cadence_sensor.h"
 #include "echelon_ble.h"
+#include "fitness_ble.h"
 #include "pins.h"
 #include "potentiometer.h"
 #include "motor.h"
@@ -23,7 +25,9 @@ const int MIN_SAFE_ADC = 400;
 const int MAX_SAFE_ADC = 1920;
 const int ADC_DEADBAND = 25; // Tolerance window to prevent motor hunting/oscillation
 
+BleServerManager bleServer("ECHEX-5s-109843");
 EchelonBLE bikeBle("ECHEX-5s-109843");
+FitnessBLE fitnessBle;
 Motor motor(PIN_AIN1, PIN_AIN2, PIN_PWM, 8, PIN_STBY);
 Potentiometer pot(POT_PIN, 16, 0, MIN_SAFE_ADC, MAX_SAFE_ADC, 12);
 RotaryEncoder encoder(ENC_PIN_A, ENC_PIN_B, ENC_PIN_SW, 1, 32);
@@ -31,6 +35,7 @@ CadenceSensor cadence(CADENCE_PIN);
 
 int targetADC = MIN_SAFE_ADC;
 bool autoControlEnabled = true;
+bool pendingFitnessBleLevel = false;
 #if ENABLE_POT_MOTOR_LOGS
 uint32_t lastPrintMs = 0;
 #endif
@@ -62,10 +67,22 @@ void setup() {
     encoder.hasChanged(); // Clear initial change flag
     targetADC = clampedADC;
 
+    bleServer.begin();
+
     bikeBle.onTargetResistanceChanged([](int newLevel) {
+        fitnessBle.onExternalResistanceOverride();
+        pendingFitnessBleLevel = false;
         encoder.setLevel(newLevel); // Sync encoder state & trigger motor move in loop()
     });
-    bikeBle.begin();
+    bikeBle.begin(bleServer);
+
+    fitnessBle.onTargetResistanceChanged([](int newLevel) {
+        pendingFitnessBleLevel = true;
+        encoder.setLevel(newLevel); // Sync encoder state & trigger motor move in loop()
+    });
+    fitnessBle.begin(bleServer);
+
+    bleServer.startAdvertising();
 
     Serial.println("\n--- Exercise Bike Resistance Controller ---");
     Serial.printf("Initial Level: %2d / 32  |  Pot ADC: %4d  |  Target ADC: %4d\n",
@@ -92,12 +109,18 @@ void loop() {
 
     // 2. Process incoming BLE commands and push telemetry updates using an atomic
     //    cadence snapshot and true physical resistance during manual override.
+    bleServer.update();
     CadenceSensor::Snapshot cadenceSnap = cadence.getSnapshot();
     int reportedLevel = autoControlEnabled ? encoder.getLevel() : adcToLevel(adc);
     bikeBle.update(reportedLevel, cadenceSnap.rpm, cadenceSnap.revolutions);
+    fitnessBle.update(reportedLevel, cadenceSnap);
 
     // 3. Check for Rotary Encoder or BLE-commanded level changes
     if (encoder.hasChanged()) {
+        if (!pendingFitnessBleLevel) {
+            fitnessBle.onExternalResistanceOverride();
+        }
+        pendingFitnessBleLevel = false;
         int level = encoder.getLevel();
         targetADC = levelToTargetADC(level);
         autoControlEnabled = true;
@@ -110,6 +133,8 @@ void loop() {
         char c = static_cast<char>(Serial.read());
         if (c == 'f' || c == 'r' || c == 's') {
             autoControlEnabled = false;
+            fitnessBle.onExternalResistanceOverride();
+            pendingFitnessBleLevel = false;
             motor.setModeChar(c, MOTOR_SPEED_PERCENT);
             if (c == 's') {
                 // Keep encoder level aligned with new physical stopped position without re-enabling auto mode

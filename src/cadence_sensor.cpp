@@ -68,28 +68,30 @@ void CadenceSensor::recordPulseMs(uint32_t nowMs) {
 
 CadenceSensor::Snapshot CadenceSensor::snapshotUnlocked(uint32_t nowMs) const {
     uint32_t revs = _revolutions;
+    uint32_t lastMs = _lastPulseMs;
     if (!_hasPulse) {
-        return {0, revs};
+        return {0, revs, lastMs, false};
     }
 
-    uint32_t lastMs = _lastPulseMs;
     // Guard against small backward skew if an ISR recorded a pulse across a 1ms tick
     // just after a caller sampled an explicit nowMs outside the spinlock.
     uint32_t backwardSkew = lastMs - nowMs;
     if (backwardSkew > 0 && backwardSkew < 1000U) {
-        return {_instantRpm, revs};
+        return {_instantRpm, revs, lastMs, true};
     }
 
     uint32_t elapsedMs = nowMs - lastMs;
     if (elapsedMs > _stopTimeoutMs) {
         // Latch stopped state so 32-bit millis() wraparound (~49.7 days later)
         // never replays stale RPM or treats a lone pulse as a two-pulse interval.
+        // Preserve _lastPulseMs so downstream BLE CSC/CPS clients observe a stable
+        // Last Crank Event Time while stationary.
         _hasPulse = false;
         _instantRpm = 0;
-        return {0, revs};
+        return {0, revs, lastMs, false};
     }
 
-    return {_instantRpm, revs};
+    return {_instantRpm, revs, lastMs, true};
 }
 
 CadenceSensor::Snapshot CadenceSensor::getSnapshot(uint32_t nowMs) const {

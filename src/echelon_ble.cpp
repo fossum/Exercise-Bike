@@ -1,4 +1,5 @@
 #include "echelon_ble.h"
+#include "ble_server_manager.h"
 
 #include <cstdio>
 #include <cstring>
@@ -537,7 +538,9 @@ constexpr const char* kEchelonReadUuid    = "0bf669f3-45f2-11e7-9598-0800200c9a6
 constexpr const char* kEchelonNotifyUuid  = "0bf669f4-45f2-11e7-9598-0800200c9a66";
 } // namespace
 
-struct EchelonBLE::Impl : public BLEServerCallbacks, public BLECharacteristicCallbacks {
+struct EchelonBLE::Impl : public BLEServerCallbacks,
+                          public BLECharacteristicCallbacks,
+                          public BleConnectionListener {
     BLEServer* pServer = nullptr;
     BLECharacteristic* pWriteChar = nullptr;
     BLECharacteristic* pReadChar = nullptr;
@@ -545,6 +548,8 @@ struct EchelonBLE::Impl : public BLEServerCallbacks, public BLECharacteristicCal
 
     portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
     bool deviceConnected = false;
+    uint16_t activeClients = 0;
+    int32_t echelonConnId = -1;
     bool readCharSubscribed = false;
     bool notifyCharSubscribed = false;
     uint32_t connGeneration = 0;
@@ -578,37 +583,65 @@ struct EchelonBLE::Impl : public BLEServerCallbacks, public BLECharacteristicCal
         }
     }
 
+    void onBleConnect(uint16_t connId) override {
+        (void)connId;
+        portENTER_CRITICAL(&mux);
+        activeClients++;
+        bool wasConnected = deviceConnected;
+        deviceConnected = true;
+        if (!wasConnected) {
+#if defined(CONFIG_NIMBLE_ENABLED)
+            readCharSubscribed = false;
+            notifyCharSubscribed = false;
+#else
+            readCharSubscribed = true;
+            notifyCharSubscribed = true;
+#endif
+            echelonConnId = -1;
+            connGeneration++;
+            rxQueue.clear();
+            pendingConnectLog = true;
+        }
+        portEXIT_CRITICAL(&mux);
+    }
+
+    void onBleDisconnect(uint16_t connId) override {
+        portENTER_CRITICAL(&mux);
+        if (activeClients > 0) {
+            activeClients--;
+        }
+        bool isEchelonClient = (echelonConnId >= 0 && static_cast<uint16_t>(echelonConnId) == connId);
+        if (isEchelonClient || activeClients == 0) {
+            echelonConnId = -1;
+            readCharSubscribed = false;
+            notifyCharSubscribed = false;
+            connGeneration++;
+            rxQueue.clear();
+            if (activeClients == 0) {
+                deviceConnected = false;
+            }
+            pendingDisconnectLog = true;
+        }
+        portEXIT_CRITICAL(&mux);
+    }
+
 #if defined(CONFIG_NIMBLE_ENABLED)
     void onConnect(BLEServer* server, ble_gap_conn_desc* desc) override {
         (void)server;
-        (void)desc;
-        portENTER_CRITICAL(&mux);
-        deviceConnected = true;
-        readCharSubscribed = false;
-        notifyCharSubscribed = false;
-        connGeneration++;
-        rxQueue.clear();
-        pendingConnectLog = true;
-        portEXIT_CRITICAL(&mux);
+        onBleConnect(desc != nullptr ? desc->conn_handle : 0U);
     }
 
     void onDisconnect(BLEServer* server, ble_gap_conn_desc* desc) override {
         (void)server;
-        (void)desc;
-        portENTER_CRITICAL(&mux);
-        deviceConnected = false;
-        readCharSubscribed = false;
-        notifyCharSubscribed = false;
-        connGeneration++;
-        rxQueue.clear();
-        pendingDisconnectLog = true;
-        portEXIT_CRITICAL(&mux);
+        onBleDisconnect(desc != nullptr ? desc->conn_handle : 0U);
     }
 
     void onSubscribe(BLECharacteristic* pCharacteristic, ble_gap_conn_desc* desc, uint16_t subValue) override {
-        (void)desc;
         bool active = (subValue & 0x03U) != 0;
         portENTER_CRITICAL(&mux);
+        if (active && desc != nullptr) {
+            echelonConnId = static_cast<int32_t>(desc->conn_handle);
+        }
         if (pCharacteristic == pReadChar) {
             readCharSubscribed = active;
         } else if (pCharacteristic == pNotifyChar) {
@@ -616,28 +649,41 @@ struct EchelonBLE::Impl : public BLEServerCallbacks, public BLECharacteristicCal
         }
         portEXIT_CRITICAL(&mux);
     }
+
+    void onWrite(BLECharacteristic* pCharacteristic, ble_gap_conn_desc* desc) override {
+        String val = pCharacteristic->getValue();
+        size_t len = val.length();
+        const auto* raw = reinterpret_cast<const uint8_t*>(val.c_str());
+
+        portENTER_CRITICAL(&mux);
+        if (deviceConnected) {
+            if (desc != nullptr) {
+                echelonConnId = static_cast<int32_t>(desc->conn_handle);
+            }
+            rxQueue.push(raw, len);
+        }
+        portEXIT_CRITICAL(&mux);
+    }
 #else
     void onConnect(BLEServer* server) override {
         (void)server;
-        portENTER_CRITICAL(&mux);
-        deviceConnected = true;
-        readCharSubscribed = true;
-        notifyCharSubscribed = true;
-        connGeneration++;
-        rxQueue.clear();
-        pendingConnectLog = true;
-        portEXIT_CRITICAL(&mux);
+        onBleConnect(0U);
     }
 
     void onDisconnect(BLEServer* server) override {
         (void)server;
+        onBleDisconnect(0U);
+    }
+
+    void onWrite(BLECharacteristic* pCharacteristic) override {
+        String val = pCharacteristic->getValue();
+        size_t len = val.length();
+        const auto* raw = reinterpret_cast<const uint8_t*>(val.c_str());
+
         portENTER_CRITICAL(&mux);
-        deviceConnected = false;
-        readCharSubscribed = false;
-        notifyCharSubscribed = false;
-        connGeneration++;
-        rxQueue.clear();
-        pendingDisconnectLog = true;
+        if (deviceConnected) {
+            rxQueue.push(raw, len);
+        }
         portEXIT_CRITICAL(&mux);
     }
 #endif
@@ -676,16 +722,42 @@ struct EchelonBLE::Impl : public BLEServerCallbacks, public BLECharacteristicCal
         portEXIT_CRITICAL(&mux);
     }
 
-    void onWrite(BLECharacteristic* pCharacteristic) override {
-        String val = pCharacteristic->getValue();
-        size_t len = val.length();
-        const auto* raw = reinterpret_cast<const uint8_t*>(val.c_str());
+    void registerServices(BLEServer* server) {
+        pServer = server;
 
-        portENTER_CRITICAL(&mux);
-        if (deviceConnected) {
-            rxQueue.push(raw, len);
-        }
-        portEXIT_CRITICAL(&mux);
+        // 1. Create the Advertising Service (0x69f0) so the tablet discovers the bike
+        BLEService* pAdvService = pServer->createService(kEchelonAdvUuid);
+        pAdvService->start();
+
+        // 2. Create the Primary Communication Service (0x69f1)
+        BLEService* pCommService = pServer->createService(kEchelonServiceUuid);
+
+        pWriteChar = pCommService->createCharacteristic(
+            kEchelonWriteUuid,
+            BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR
+        );
+        pWriteChar->setCallbacks(this);
+
+        pReadChar = pCommService->createCharacteristic(
+            kEchelonReadUuid,
+            BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY
+        );
+        pReadChar->setCallbacks(this);
+#if !defined(CONFIG_NIMBLE_ENABLED)
+        pReadChar->addDescriptor(new BLE2902());
+#endif
+        seedDefaultReadPayload(true);
+
+        pNotifyChar = pCommService->createCharacteristic(
+            kEchelonNotifyUuid,
+            BLECharacteristic::PROPERTY_NOTIFY
+        );
+        pNotifyChar->setCallbacks(this);
+#if !defined(CONFIG_NIMBLE_ENABLED)
+        pNotifyChar->addDescriptor(new BLE2902());
+#endif
+
+        pCommService->start();
     }
 };
 
@@ -774,46 +846,13 @@ EchelonBLE::~EchelonBLE() {
 
 void EchelonBLE::begin() {
     BLEDevice::init(_deviceName);
-    _impl->pServer = BLEDevice::createServer();
-    _impl->pServer->setCallbacks(_impl);
-    _impl->pServer->advertiseOnDisconnect(true);
+    BLEServer* pServer = BLEDevice::createServer();
+    pServer->setCallbacks(_impl);
+    pServer->advertiseOnDisconnect(true);
 
-    // 1. Create the Advertising Service (0x69f0) so the tablet discovers the bike
-    BLEService* pAdvService = _impl->pServer->createService(kEchelonAdvUuid);
-    pAdvService->start();
+    _impl->registerServices(pServer);
 
-    // 2. Create the Primary Communication Service (0x69f1)
-    BLEService* pCommService = _impl->pServer->createService(kEchelonServiceUuid);
-
-    _impl->pWriteChar = pCommService->createCharacteristic(
-        kEchelonWriteUuid,
-        BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR
-    );
-    _impl->pWriteChar->setCallbacks(_impl);
-
-    _impl->pReadChar = pCommService->createCharacteristic(
-        kEchelonReadUuid,
-        BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY
-    );
-    _impl->pReadChar->setCallbacks(_impl);
-#if !defined(CONFIG_NIMBLE_ENABLED)
-    _impl->pReadChar->addDescriptor(new BLE2902());
-#endif
-    _impl->seedDefaultReadPayload(true);
-
-    _impl->pNotifyChar = pCommService->createCharacteristic(
-        kEchelonNotifyUuid,
-        BLECharacteristic::PROPERTY_NOTIFY
-    );
-    _impl->pNotifyChar->setCallbacks(_impl);
-#if !defined(CONFIG_NIMBLE_ENABLED)
-    _impl->pNotifyChar->addDescriptor(new BLE2902());
-#endif
-
-    pCommService->start();
-
-    // 3. Start Advertising (advertise 0x69f0 only so legacy 31B adv PDU does not overflow;
-    //    pair min/max preferred connection interval 7.5ms-30ms).
+    // Start Echelon-only advertising when used standalone
     BLEAdvertising* pAdvertising = BLEDevice::getAdvertising();
     pAdvertising->addServiceUUID(kEchelonAdvUuid);
     pAdvertising->setScanResponse(true);
@@ -822,6 +861,15 @@ void EchelonBLE::begin() {
     BLEDevice::startAdvertising();
 
     Serial.printf("[BLE] Advertising as '%s'\n", _deviceName);
+}
+
+void EchelonBLE::begin(BleServerManager& serverManager) {
+    if (!_impl || serverManager.getServer() == nullptr) {
+        return;
+    }
+    serverManager.addListener(_impl);
+    _impl->registerServices(serverManager.getServer());
+    Serial.println("[EchelonBLE] Registered 0x69f0/0x69f1 services on shared BLE server");
 }
 
 void EchelonBLE::onTargetResistanceChanged(ResistanceCallback cb) {
@@ -950,6 +998,7 @@ struct EchelonBLE::Impl {};
 EchelonBLE::EchelonBLE(const char* deviceName) : _deviceName(deviceName) {}
 EchelonBLE::~EchelonBLE() = default;
 void EchelonBLE::begin() { (void)_deviceName; }
+void EchelonBLE::begin(BleServerManager& serverManager) { (void)serverManager; }
 void EchelonBLE::update(int currentResistance, uint16_t currentCadenceRpm, uint32_t totalRevolutions) {
     (void)currentResistance;
     (void)currentCadenceRpm;
