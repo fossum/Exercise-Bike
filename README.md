@@ -1,8 +1,18 @@
 # Exercise Bike Firmware (ESP32-C6)
 
-Custom PlatformIO / Arduino firmware for the `esp32-c6-devkitc-1` that drives a motorized exercise bike resistance actuator, reads potentiometer position, rotary encoder input, and reed-switch cadence, and exposes Bluetooth Low Energy (BLE) fitness services (Echelon BLE, FTMS, CPS, and CSC).
+Custom PlatformIO / Arduino firmware for the `esp32-c6-devkitc-1` that drives a motorized exercise bike resistance actuator, reads potentiometer position, rotary encoder input, and reed-switch cadence, and exposes Bluetooth Low Energy (BLE) fitness services (Echelon BLE, FTMS, CPS, and CSC) plus on-demand BLE-triggered Wi-Fi OTA updates.
 
-See [`docs/pinouts.md`](docs/pinouts.md) for wiring and GPIO assignments and [`platformio.ini`](platformio.ini) for build and test environments.
+See [`docs/pinouts.md`](docs/pinouts.md) for wiring and GPIO assignments, [`docs/wifi-ota.md`](docs/wifi-ota.md) for Wi-Fi OTA setup and usage, and [`platformio.ini`](platformio.ini) for build and test environments.
+
+## Wi-Fi OTA Firmware Updates (Quick Start)
+
+Wi-Fi stays off during normal workouts and is activated on demand via the BLE Maintenance/OTA service (`e5c4e100-45f2-11e7-9598-0800200c9a66`), locking out motor movement while updating:
+
+1. Copy [`platformio_override.ini.example`](platformio_override.ini.example) to `platformio_override.ini` (gitignored) and set `OTA_WIFI_SSID` / `OTA_WIFI_PASSWORD` (or pass them via `PLATFORMIO_BUILD_FLAGS`; omitting credentials builds cleanly with OTA disabled).
+2. Flash once over USB serial to apply the `default_8MB.csv` dual-slot OTA partition layout: `pio run -e esp32-c6-devkitc-1 -t upload`.
+3. Write `START` (`0x01`) to BLE Control (`e5c4e101-45f2-11e7-9598-0800200c9a66`), wait for Status (`e5c4e102-...`) to report `READY`, and push wirelessly via `pio run -e esp32-c6-devkitc-1-ota -t upload`.
+
+See [`docs/wifi-ota.md`](docs/wifi-ota.md) for full details on compile-time flags, GATT status values, motor safety lockdown, and boot rollback verification.
 
 ---
 
