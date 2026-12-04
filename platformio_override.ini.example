@@ -1,0 +1,25 @@
+; Copy this file to `platformio_override.ini` (gitignored) to compile Wi-Fi OTA
+; credentials into the firmware, or pass the same `-D` flags via
+; `PLATFORMIO_BUILD_FLAGS` on the command line.
+;
+; Notes:
+; - Both `OTA_WIFI_SSID` and `OTA_WIFI_PASSWORD` must be defined together to
+;   enable OTA (`OTA_ENABLED=1`). Use `""` for `OTA_WIFI_PASSWORD` on open
+;   Wi-Fi networks.
+; - OTA updates over local LAN do not use an OTA password; access is gated by
+;   on-demand BLE activation and `OTA_TIMEOUT_MS`.
+
+[env:esp32-c6-devkitc-1]
+build_flags =
+    -DOTA_WIFI_SSID=\"YourWiFiSSID\"
+    -DOTA_WIFI_PASSWORD=\"YourWiFiPassword\"
+    ; Optional overrides (shown with their defaults):
+    ; -DOTA_HOSTNAME=\"exercise-bike\"
+    ; -DOTA_PORT=3232
+    ; -DOTA_TIMEOUT_MS=300000
+    ; -DOTA_WIFI_CONNECT_TIMEOUT_MS=30000
+
+[env:esp32-c6-devkitc-1-ota]
+; Override if you changed `OTA_HOSTNAME`, `OTA_PORT`, or prefer a static IP:
+; upload_port = exercise-bike.local
+; upload_flags = --port=3232

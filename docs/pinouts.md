@@ -70,7 +70,7 @@ Connector pinouts for the carrier PCB (`pcb/echelon_ex5s_controller.kicad_sch` /
 | GPIO | Code Constant | Device / Subsystem | Signal / Function | Mode | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `GPIO 2` | `POT_PIN` | Resistance Potentiometer | Wiper (ADC1) | `INPUT` (12-bit ADC) | 3.3V max (power pot from 3V3, not 5V); safe range 400–1920 raw ADC |
-| `GPIO 4` | `CADENCE_PIN` | Cadence Sensor *(planned)* | Reed Switch Pulse | `INPUT_PULLUP` | Defined in `include/pins.h`; hardware interrupt (`FALLING`) to GND; debounce in code to compute RPM |
+| `GPIO 4` | `CADENCE_PIN` | Cadence Sensor | Reed Switch Pulse | `INPUT_PULLUP` | Defined in `include/pins.h`; hardware interrupt (`FALLING`) to GND; 240 ms debounce, 3000 ms stop timeout, 250 RPM ceiling |
 | `GPIO 5` | `ENC_PIN_B` | Rotary Encoder | Phase B (`DT`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `GPIO 6` | `ENC_PIN_A` | Rotary Encoder | Phase A (`CLK`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `GPIO 7` | `PIN_STBY` | Resistance Motor Driver | Standby | `OUTPUT` | Drive `HIGH` (3.3V) to enable H-bridge; `LOW` (0V) to standby when idle |
@@ -121,8 +121,16 @@ Connector pinouts for the carrier PCB (`pcb/echelon_ex5s_controller.kicad_sch` /
 
 ---
 
-### 4. Cadence Sensor *(Planned)*
+### 4. Cadence Sensor (`CadenceSensor`)
 
 | Signal | ESP32-C6 Pin | Configuration |
 | --- | --- | --- |
-| Reed Switch Pulse | `GPIO 4` (`CADENCE_PIN`) | `INPUT_PULLUP`, `FALLING` interrupt (defined in `include/pins.h`; firmware RPM tracking planned) |
+| Reed Switch Pulse | `GPIO 4` (`CADENCE_PIN`) | `INPUT_PULLUP`, `FALLING` interrupt (`240 ms` debounce, `3000 ms` stop timeout, `250 RPM` ceiling) |
+
+---
+
+### 5. Echelon BLE Peripheral (`EchelonBLE`)
+
+| Interface | Radio / Stack | Configuration |
+| --- | --- | --- |
+| BLE GATT Peripheral | ESP32-C6 2.4 GHz BLE (NimBLE) | Advertises `0bf669f0-45f2-11e7-9598-0800200c9a66` as `ECHEX-5s-109843`; primary service `0x69f1` (`0x69f2` Write, `0x69f3` Read/Notify, `0x69f4` Notify) |
