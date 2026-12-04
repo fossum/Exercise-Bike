@@ -1,33 +1,256 @@
+#ifdef ARDUINO
 #include <Arduino.h>
+#include "ble_server_manager.h"
+#include "cadence_sensor.h"
+#include "echelon_ble.h"
+#include "fitness_ble.h"
+#include "pins.h"
 #include "potentiometer.h"
+#include "motor.h"
+#include "rotary_encoder.h"
+#include "wifi_ota.h"
 
 #ifndef PIO_UNIT_TESTING
 
-// Change this to whichever ADC pin (GPIO 0 through 6) has your wiper wire
-const uint8_t POT_PIN = 4;
+#ifdef CONFIG_APP_ROLLBACK_ENABLE
+#include <esp_ota_ops.h>
 
-Potentiometer pot(POT_PIN);
+extern "C" bool verifyRollbackLater() {
+    return true;
+}
+#endif
+
+// Set to 1 to enable the 200ms periodic potentiometer & motor status stream on Serial.
+// Set to 0 (default) to silence periodic 5Hz status lines while keeping startup,
+// manual-override, level-change, and hard end-stop safety warnings active.
+#ifndef ENABLE_POT_MOTOR_LOGS
+#define ENABLE_POT_MOTOR_LOGS 0
+#endif
+
+const float MOTOR_SPEED_PERCENT = 80.0f;
+
+// Safe software end-stops so the motor never binds at the ends of the pot
+const int MIN_SAFE_ADC = 400;
+const int MAX_SAFE_ADC = 1920;
+const int ADC_DEADBAND = 25; // Tolerance window to prevent motor hunting/oscillation
+
+BleServerManager bleServer("ECHEX-5s-109843");
+EchelonBLE bikeBle("ECHEX-5s-109843");
+FitnessBLE fitnessBle;
+WifiOta wifiOta;
+Motor motor(PIN_AIN1, PIN_AIN2, PIN_PWM, 8, PIN_STBY);
+Potentiometer pot(POT_PIN, 16, 0, MIN_SAFE_ADC, MAX_SAFE_ADC, 12);
+RotaryEncoder encoder(ENC_PIN_A, ENC_PIN_B, ENC_PIN_SW, 1, 32);
+CadenceSensor cadence(CADENCE_PIN);
+
+int targetADC = MIN_SAFE_ADC;
+bool autoControlEnabled = true;
+bool pendingFitnessBleLevel = false;
+#if ENABLE_POT_MOTOR_LOGS
+uint32_t lastPrintMs = 0;
+#endif
+
+int levelToTargetADC(int level) {
+    return map(level, 1, 32, MIN_SAFE_ADC, MAX_SAFE_ADC);
+}
+
+int adcToLevel(int rawAdc) {
+    int clampedADC = constrain(rawAdc, MIN_SAFE_ADC, MAX_SAFE_ADC);
+    return map(clampedADC, MIN_SAFE_ADC, MAX_SAFE_ADC, 1, 32);
+}
+
+int syncControllerToCurrentPot() {
+    int rawAdc = pot.read().getRaw();
+    int clampedADC = constrain(rawAdc, MIN_SAFE_ADC, MAX_SAFE_ADC);
+    encoder.setLevel(adcToLevel(rawAdc));
+    encoder.hasChanged(); // Clear pending change flag
+    targetADC = clampedADC;
+    return rawAdc;
+}
 
 void setup() {
-  Serial.begin(115200);
-  delay(1000);
+    Serial.begin(115200);
 
-  pot.begin();
+    pot.begin();
+    motor.begin();
+    encoder.begin();
+    cadence.begin();
 
-  Serial.println("\n--- Echelon Actuator Potentiometer Test ---");
+    // Sync initial encoder level to the current physical potentiometer position.
+    // Set targetADC to clampedADC on boot so integer map() quantization does not
+    // move the motor until the user actually turns the encoder or BLE commands a level.
+    int initialADC = syncControllerToCurrentPot();
+    int initialLevel = encoder.getLevel();
+
+    bleServer.begin();
+
+    bikeBle.onTargetResistanceChanged([](int newLevel) {
+        if (wifiOta.isActive()) {
+            return;
+        }
+        fitnessBle.onExternalResistanceOverride();
+        pendingFitnessBleLevel = false;
+        encoder.setLevel(newLevel); // Sync encoder state & trigger motor move in loop()
+    });
+    bikeBle.begin(bleServer);
+
+    fitnessBle.onTargetResistanceChanged([](int newLevel) {
+        if (wifiOta.isActive()) {
+            fitnessBle.onExternalResistanceOverride();
+            return;
+        }
+        pendingFitnessBleLevel = true;
+        encoder.setLevel(newLevel); // Sync encoder state & trigger motor move in loop()
+    });
+    fitnessBle.begin(bleServer);
+
+    wifiOta.onEnterOta([]() {
+        motor.stop();
+        autoControlEnabled = false;
+        fitnessBle.onExternalResistanceOverride();
+        pendingFitnessBleLevel = false;
+        Serial.println("[OTA] Motor locked down while OTA mode is active.");
+    });
+    wifiOta.onExitOta([]() {
+        motor.stop();
+        autoControlEnabled = false;
+        fitnessBle.onExternalResistanceOverride();
+        pendingFitnessBleLevel = false;
+        syncControllerToCurrentPot();
+        Serial.printf("[OTA] Exited OTA mode; resynced Level: %2d / 32  |  Target ADC: %4d\n",
+                      encoder.getLevel(), targetADC);
+    });
+    wifiOta.begin(bleServer);
+
+    bleServer.startAdvertising();
+
+    Serial.println("\n--- Exercise Bike Resistance Controller ---");
+    Serial.printf("Initial Level: %2d / 32  |  Pot ADC: %4d  |  Target ADC: %4d\n",
+                  initialLevel, initialADC, targetADC);
+    Serial.println("Turn encoder to set level (1-32), or send 'f', 'r', 's' for manual override.");
+    if (wifiOta.isEnabled()) {
+        Serial.printf("[OTA] Wi-Fi OTA enabled (%s.local:%u, triggered via BLE)\n",
+                      OTA_HOSTNAME, static_cast<unsigned>(OTA_PORT));
+    } else {
+        Serial.println("[OTA] Wi-Fi OTA disabled (compile-time credentials not configured).");
+    }
+#if !ENABLE_POT_MOTOR_LOGS
+    Serial.println("[Config] Periodic 200ms pot/motor status stream muted (ENABLE_POT_MOTOR_LOGS=0).");
+#endif
+
+#ifdef CONFIG_APP_ROLLBACK_ENABLE
+    {
+        const esp_partition_t* running = esp_ota_get_running_partition();
+        esp_ota_img_states_t otaState;
+        if (running != nullptr &&
+            esp_ota_get_state_partition(running, &otaState) == ESP_OK &&
+            otaState == ESP_OTA_IMG_PENDING_VERIFY) {
+            esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
+            if (err == ESP_OK) {
+                Serial.println("[OTA] Firmware image verified; bootloader rollback cancelled.");
+            } else {
+                Serial.printf("[OTA] Warning: failed to confirm OTA image (err=%d)\n",
+                              static_cast<int>(err));
+            }
+        }
+    }
+#endif
 }
 
 void loop() {
-  PotentiometerReading reading = pot.read();
+    PotentiometerReading reading = pot.read();
+    int adc = reading.getRaw();
 
-  // Print out the current values
-  Serial.printf("ADC Raw: %4d / 4095  |  Voltage: %4d mV (%.2f V)  |  Position: %5.1f%%\n",
-                reading.getRaw(),
-                reading.getMilliVolts(),
-                reading.getVolts(),
-                reading.getPercent());
+    // 1. Hard safety cutoff near the ends of the potentiometer track (evaluated FIRST
+    //    before any BLE processing or Serial logging can introduce latency).
+    if (motor.getDirection() == MotorDirection::Forward && adc >= MAX_SAFE_ADC) {
+        Serial.println("Reached MAX safe limit! Stopping.");
+        motor.stop();
+    } else if (motor.getDirection() == MotorDirection::Reverse && adc <= MIN_SAFE_ADC) {
+        Serial.println("Reached MIN safe limit! Stopping.");
+        motor.stop();
+    }
 
-  delay(200);
+    // 2. Service BLE connection restarts and on-demand Wi-Fi OTA state transitions
+    bleServer.update();
+    wifiOta.update();
+
+    // 3. Process incoming BLE commands and push telemetry updates using an atomic
+    //    cadence snapshot and true physical resistance during manual override or OTA lockdown.
+    CadenceSensor::Snapshot cadenceSnap = cadence.getSnapshot();
+    int reportedLevel = (autoControlEnabled && !wifiOta.isActive()) ? encoder.getLevel() : adcToLevel(adc);
+    bikeBle.update(reportedLevel, cadenceSnap.rpm, cadenceSnap.revolutions);
+    fitnessBle.update(reportedLevel, cadenceSnap);
+
+    // 4. Enforce motor safety lockdown while OTA mode is active
+    if (wifiOta.isActive()) {
+        motor.stop();
+        encoder.hasChanged();
+        while (Serial.available() > 0) {
+            Serial.read();
+        }
+        delay(10);
+        return;
+    }
+
+    // 5. Check for Rotary Encoder or BLE-commanded level changes
+    if (encoder.hasChanged()) {
+        if (!pendingFitnessBleLevel) {
+            fitnessBle.onExternalResistanceOverride();
+        }
+        pendingFitnessBleLevel = false;
+        int level = encoder.getLevel();
+        targetADC = levelToTargetADC(level);
+        autoControlEnabled = true;
+
+        Serial.printf("Resistance Level: %2d / 32  |  Target ADC: %4d\n", level, targetADC);
+    }
+
+    // 6. Check for Serial commands ('f', 'r', 's') for manual override
+    if (Serial.available() > 0) {
+        char c = static_cast<char>(Serial.read());
+        if (c == 'f' || c == 'r' || c == 's') {
+            autoControlEnabled = false;
+            fitnessBle.onExternalResistanceOverride();
+            pendingFitnessBleLevel = false;
+            motor.setModeChar(c, MOTOR_SPEED_PERCENT);
+            if (c == 's') {
+                // Keep encoder level aligned with new physical stopped position without re-enabling auto mode
+                encoder.setLevel(adcToLevel(adc));
+                encoder.hasChanged();
+                targetADC = constrain(adc, MIN_SAFE_ADC, MAX_SAFE_ADC);
+            }
+            Serial.printf("Manual override: '%c'\n", c);
+        }
+    }
+
+    // 7. Closed-loop position control when in automatic (encoder / BLE) mode
+    if (autoControlEnabled) {
+        int error = targetADC - adc;
+        if (abs(error) <= ADC_DEADBAND) {
+            motor.stop();
+        } else if (error > 0 && adc < MAX_SAFE_ADC) {
+            motor.forward(MOTOR_SPEED_PERCENT);
+        } else if (error < 0 && adc > MIN_SAFE_ADC) {
+            motor.reverse(MOTOR_SPEED_PERCENT);
+        } else {
+            motor.stop();
+        }
+    }
+
+#if ENABLE_POT_MOTOR_LOGS
+    // 8. Periodic status print (every 200ms) while running a fast 10ms control loop
+    uint32_t now = millis();
+    if (now - lastPrintMs >= 200) {
+        lastPrintMs = now;
+        Serial.printf("Level: %2d/32  |  Target ADC: %4d  |  Pot ADC: %4d  |  Mode: %c\n",
+                      autoControlEnabled ? encoder.getLevel() : adcToLevel(adc),
+                      targetADC, adc, motor.getModeChar());
+    }
+#endif
+
+    delay(10);
 }
 
 #endif // PIO_UNIT_TESTING
+#endif // ARDUINO
