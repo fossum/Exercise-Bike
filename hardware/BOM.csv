@@ -1,0 +1,19 @@
+RefDes,Section,Component,MPN,Package,Specs_Role,Qty,Distributor,Board
+U3,5V Buck Stage,Synchronous Buck IC,AP63300QWU-7,TSOT-23-6,"3.8V-32V In, 5.0V Out, 3A Max, 500kHz, PFM/PWM",1,DigiKey,Both
+L1,5V Buck Stage,Shielded Power Inductor,SRR1260-6R8Y (alt: SPM6545VT-6R8M-D),SMD,"6.8uH, 6.3A Isat, 18mOhm DCR",1,DigiKey,Both
+C1,5V Buck Stage,Input Bulk Capacitor,1210B106M500CT,1210,"10uF, 50V, X7R (derated for full 32V reuse)",1,DigiKey,Both
+"C2A, C2B",5V Buck Stage,Output Bulk Capacitors,GRM319R61C226ME15D,1206,"22uF, 16V, X5R (parallel = 44uF nominal)",2,DigiKey,Both
+C3,5V Buck Stage,Bootstrap Capacitor,Generic MLCC (Yageo/KEMET),0805,"100nF (0.1uF), 50V, X7R (BST to SW)",1,DigiKey,Both
+C4,5V Buck Stage,Feedforward Capacitor,C0805C470J5GACTU,0805,"47pF, 50V, C0G/NP0 (parallel with R1)",1,DigiKey,Both
+R1,5V Buck Stage,Feedback Top Resistor,Generic Thick/Thin Film,0805,"158kOhm, 1% (+5V_BUCK_MAIN to FB)",1,DigiKey,Both
+R2,5V Buck Stage,Feedback Bottom Resistor,Generic Thick/Thin Film,0805,"30.1kOhm, 1% (FB to GND)",1,DigiKey,Both
+R3,5V Buck Stage,Enable Pull-Up Resistor,Generic Thick/Thin Film,0805,"100kOhm, 1% (+12V_PROT to EN auto-start)",1,DigiKey,Main Controller
+D1,Rail Isolation & Protection,Reverse-Polarity Input Diode,1N5822RLG,DO-201AD (TH),"40V, 3A Schottky on +12V input from J1 Pin 8",1,DigiKey,Main Controller
+D2,Rail Isolation & Protection,Logic Rail Isolation Diode,1N5819-E3/54,DO-41 (TH),"40V, 1A Schottky isolating ESP32 5V (~4.6V) from motor dips",1,DigiKey,Main Controller
+"C5, C6",Rail Isolation & Protection,Local Rail Bulk Capacitors,EEU-FK1E471,Radial TH (8x15mm),"470uF, 25V Low-ESR (C5 at TB6612 VM, C6 at ESP32 5V)",2,DigiKey,Main Controller
+"C7, C8, C9",Rail Isolation & Protection,High-Freq Decoupling Caps,K104K15X7RF53L2 (BC3324-ND),Radial TH (2.5mm LS),"100nF, 50V, X7R (C7 VM, C8 ESP32 5V, C9 POT_WIPER ADC)",3,DigiKey,Main Controller
+U1,Controller Modules,Microcontroller Dev Board,ESP32-C6-DevKitC-1,Module,"ESP32-C6 MCU powered via +5V_LOGIC (~4.6V on 5V pin)",1,DigiKey,Main Controller
+U2,Controller Modules,Motor H-Bridge Driver,TB6612FNG,Module,"Dual H-bridge (VM on +5V_BUCK_MAIN, STBY wired to GPIO 7)",1,DigiKey,Main Controller
+J1,Connectors,9-Pin Bike Header,Generic 1x9 2.54mm Header,PinHeader 1x09 (2.54mm),"Bike harness (Pin 8 +12V_RAW, Pin 9 GND)",1,DigiKey,Main Controller
+J2,Connectors,3-Pin Encoder Header,Generic 1x3 2.54mm Header,PinHeader 1x03 (2.54mm),"Quadrature encoder (ENC_A, ENC_B, GND)",1,DigiKey,Main Controller
+J1 (Breakout),Connectors,4-Pin Breakout Header,Generic 1x4 2.54mm Header,PinHeader 1x04 (2.54mm),"Standalone breakout header (VIN, GND, EN, VOUT)",1,DigiKey,Breakout Only

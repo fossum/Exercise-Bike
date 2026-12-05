@@ -63,6 +63,8 @@ Connector pinouts for the carrier PCB (`pcb/echelon_ex5s_controller.kicad_sch` /
 
 > **Pin Reservation Note:** Avoid `GPIO 8` on the ESP32-C6-DevKitC-1, as it is used by the onboard RGB LED. GPIO 12 and GPIO 13: Used by the ESP32-C6's native USB Serial/JTAG interface.
 
+For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOGIC`), KiCad schematics/PCBs, and BOM, see [`docs/hardware_design.md`](hardware_design.md).
+
 ---
 
 ## ESP32-C6 GPIO Assignment Summary
