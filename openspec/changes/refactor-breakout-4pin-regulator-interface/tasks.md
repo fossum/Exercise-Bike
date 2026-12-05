@@ -1,0 +1,16 @@
+# Tasks
+
+## 1. Standalone 4-Pin AP63300 Breakout (`hardware/ap63300_breakout/`)
+
+- [ ] 1.1 Update `hardware/ap63300_breakout/ap63300_5v_breakout.kicad_sch` to reassign `J1` (`1×4`, `2.54mm`) to `Pin 1 = VIN`, `Pin 2 = GND`, `Pin 3 = VOUT` (`+5V_BUCK_MAIN`), `Pin 4 = VOUT_MCU` (`+5V_LOGIC`), add input reverse-polarity diode `D1` (`1N5822RLG`) between `VIN` and `+12V_PROT`, add `R3` (`100kΩ` 0805) pull-up from `+12V_PROT` to `U3` `EN` with off-header test pad `TP_EN`, and add logic-isolation Schottky `D2` (`1N5819-E3/54`) with local SMD decoupling `C10` (`22µF` 16V 1206) and `C11` (`100nF` 50V 0805) feeding `J1` Pin 4 (`VOUT_MCU`); verify with `kicad-cli sch erc` (zero errors).
+- [ ] 1.2 Update `hardware/ap63300_breakout/ap63300_5v_breakout.kicad_pcb` for the new `J1` pin order (`VIN`, `GND`, `VOUT`, `VOUT_MCU`), place `D1`, `D2`, `R3`, `C10`, `C11`, and `TP_EN`, maintain `C1` `< 2mm` from `U3` Pins 3–4, compact `SW` polygon, `≥ 1.5mm` copper pours/traces for `VIN`/`+12V_PROT`/`SW`/`+5V_BUCK_MAIN`, and a solid `B.Cu` `GND` pour with stitching vias near `U3`/`C1`/`C2A`/`C2B`; add clear pin silkscreen labels (`VIN`, `GND`, `5V`, `MCU`, `EN`) and verify with `kicad-cli pcb drc --schematic-parity` (zero errors, zero unconnected pads).
+
+## 2. Main Controller Carrier Socket & 3-Pin Fallback Bridge (`hardware/echelon_ex5s_controller/`)
+
+- [ ] 2.1 Update `hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_sch` to remove the embedded discrete `AP63300QWU-7` buck stage (`U3`, `L1`, `C1`–`C4`, `R1`–`R3`, `D1`, `D2`), add a `1×4` `2.54mm` regulator module socket (`J3`: `Pin 1 = +12V_RAW`, `Pin 2 = GND`, `Pin 3 = +5V_MOTOR`, `Pin 4 = +5V_LOGIC`), and add an open-by-default Pin 3↔Pin 4 bridge jumper (`JP1`) between `+5V_MOTOR` and `+5V_LOGIC`, while preserving `J1`, `J2`, `U1`, `U2`, `GPIO 7`→`STBY`, `C5`–`C8`, and `C9`; verify with `kicad-cli sch erc` (zero errors).
+- [ ] 2.2 Update `hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb` to replace the embedded buck footprints with `J3` (`PinHeader_1x04_P2.54mm_Vertical`) and `JP1` (`SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm`), route `+12V_RAW` (`J1` Pin 8 → `J3` Pin 1), `+5V_MOTOR` (`J3` Pin 3 → `C5`/`C7`/`U2` `VM` at `≥ 1.5mm`), and `+5V_LOGIC` (`J3` Pin 4 → `C6`/`C8`/`U1` `5V`) with `JP1` bridging Pins 3–4, keep `POT_WIPER`/`ENC_A`/`ENC_B`/`CADENCE` routed away from `J3` and motor power traces, refill `B.Cu` `GND` pour, add clear `J3`/`JP1` silkscreen markings, and verify with `kicad-cli pcb drc --schematic-parity` (zero errors, zero unconnected pads).
+
+## 3. BOM & Hardware Documentation Alignment
+
+- [ ] 3.1 Update `hardware/BOM.csv` to reflect the updated board assignments (`U3`, `L1`, `C1`–`C4`, `C10`–`C11`, `R1`–`R3`, `D1`, `D2`, `J1`, `TP_EN` on `Breakout Only`; `U1`, `U2`, `J1`–`J3`, `JP1`, `C5`–`C9` on `Main Controller`) and confirm every RefDes maps cleanly to both schematics.
+- [ ] 3.2 Update `docs/hardware_design.md` and `README.md` to document the 3-pin-compatible `1×4` breakout pinout (`VIN`, `GND`, `VOUT`, `VOUT_MCU`), onboard `D1`/`D2`/`R3`/`TP_EN`, and the main controller's `J3` socket + `JP1` Pin 3↔Pin 4 bridge fallback (including the trade-off that 3-pin fallback modules omit `D1`/`D2` unless built into the module).
