@@ -249,6 +249,66 @@ void test_rx_queue_rejects_oversize_and_coalesces_slider_bursts(void) {
     TEST_ASSERT_EQUAL_UINT8(0xA5, f3.data[1]);
 }
 
+void test_echelon_0x71_led_dispatch_rejection_and_reset(void) {
+    SessionHarness h;
+    std::vector<std::vector<uint8_t>> ledPayloads;
+    int ledResetCount = 0;
+
+    h.session.onLedCommand([&](const uint8_t* payload, size_t payloadLen) {
+        ledPayloads.emplace_back(payload, payload + payloadLen);
+    });
+    h.session.onLedReset([&]() {
+        ledResetCount++;
+    });
+
+    int currentRes = 12;
+
+    // 1. Valid 3-byte RGB 0x71 frame: F0 71 03 00 FF 00 63 -> dispatches {0x00, 0xFF, 0x00}, no 0x69f3 response
+    const uint8_t valid3[7] = {0xF0, 0x71, 0x03, 0x00, 0xFF, 0x00, 0x63};
+    TEST_ASSERT_TRUE(EchelonProtocol::isValidFrame(valid3, sizeof(valid3)));
+    h.session.handleRxFrame(valid3, sizeof(valid3), 1000, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_UINT(1, ledPayloads.size());
+    TEST_ASSERT_EQUAL_UINT(3, ledPayloads[0].size());
+    TEST_ASSERT_EQUAL_UINT8(0x00, ledPayloads[0][0]);
+    TEST_ASSERT_EQUAL_UINT8(0xFF, ledPayloads[0][1]);
+    TEST_ASSERT_EQUAL_UINT8(0x00, ledPayloads[0][2]);
+    TEST_ASSERT_TRUE(h.responses.empty());
+
+    // 2. Valid 1-byte 0x71 frame -> dispatches {0x02}, no 0x69f3 response
+    uint8_t valid1[5];
+    buildCmd1(0x71, 0x02, valid1);
+    h.session.handleRxFrame(valid1, sizeof(valid1), 1100, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_UINT(2, ledPayloads.size());
+    TEST_ASSERT_EQUAL_UINT(1, ledPayloads[1].size());
+    TEST_ASSERT_EQUAL_UINT8(0x02, ledPayloads[1][0]);
+    TEST_ASSERT_TRUE(h.responses.empty());
+
+    // 3. Bad checksum 0x71 must be rejected
+    uint8_t badCsum[7];
+    std::memcpy(badCsum, valid3, sizeof(valid3));
+    badCsum[6] ^= 0xFF;
+    h.session.handleRxFrame(badCsum, sizeof(badCsum), 1200, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_UINT(2, ledPayloads.size());
+
+    // 4. Length-mismatched 0x71 must be rejected even with matching checksum
+    uint8_t badLen[6] = {0xF0, 0x71, 0x01, 0x02, 0x03, 0x00};
+    badLen[5] = EchelonProtocol::computeChecksum(badLen, 5);
+    h.session.handleRxFrame(badLen, sizeof(badLen), 1300, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_UINT(2, ledPayloads.size());
+
+    // 5. Zero-length payload 0x71 (valid frame checksum, rx[2] == 0) must be ignored
+    uint8_t emptyPayload[4] = {0xF0, 0x71, 0x00, 0x00};
+    emptyPayload[3] = EchelonProtocol::computeChecksum(emptyPayload, 3);
+    TEST_ASSERT_TRUE(EchelonProtocol::isValidFrame(emptyPayload, sizeof(emptyPayload)));
+    h.session.handleRxFrame(emptyPayload, sizeof(emptyPayload), 1400, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_UINT(2, ledPayloads.size());
+    TEST_ASSERT_TRUE(h.responses.empty());
+
+    // 6. Session reset (disconnect) invokes LED reset callback
+    h.session.reset();
+    TEST_ASSERT_EQUAL_INT(1, ledResetCount);
+}
+
 int runUnityTests(void) {
     UNITY_BEGIN();
     RUN_TEST(test_protocol_frame_validation_and_packet_builders);
@@ -256,6 +316,7 @@ int runUnityTests(void) {
     RUN_TEST(test_workout_pause_and_resume_preserves_elapsed_time_and_revolutions);
     RUN_TEST(test_subscription_gating_and_handshake_baseline);
     RUN_TEST(test_rx_queue_rejects_oversize_and_coalesces_slider_bursts);
+    RUN_TEST(test_echelon_0x71_led_dispatch_rejection_and_reset);
     return UNITY_END();
 }
 

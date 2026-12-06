@@ -23,4 +23,10 @@ constexpr int ENC_PIN_SW = -1;   // Push button (SW), -1 when not wired
 // 4. Cadence Sensor
 constexpr uint8_t CADENCE_PIN = 4; // Reed switch pulse input (active-low with pullup)
 
+// 5. Frame Status LED (single-color PWM)
+// Note: Set to -1 to disable when unwired. An external current-limiting resistor
+// (e.g., 100-220 ohm from 3.3V GPIO) or low-side transistor driver is required;
+// see docs/frame-led.md for hardware specifications.
+constexpr int FRAME_LED_PIN = 10;
+
 #endif // PINS_H

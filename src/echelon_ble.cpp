@@ -266,6 +266,9 @@ void EchelonSession::reset() {
     _accumulatedElapsedMs = 0;
     _segmentRevolutionsBase = 0;
     _accumulatedRevolutions = 0;
+    if (_ledResetCallback) {
+        _ledResetCallback();
+    }
 }
 
 void EchelonSession::emitLog(const char* line) const {
@@ -331,9 +334,16 @@ void EchelonSession::handleRxFrame(const uint8_t* rx,
     }
 
     switch (cmd) {
-        case 0x71:
+        case 0x71: {
+            // 0x71 = status LED command (no response frame required on 0x69f3)
+            size_t payloadLen = static_cast<size_t>(rx[2]);
+            if (payloadLen >= 1U && _ledCallback) {
+                _ledCallback(rx + 3, payloadLen);
+            }
+            break;
+        }
         case 0xA0:
-            // 0x71 = status LED color command, 0xA0 = periodic keepalive poll (no response frame required)
+            // 0xA0 = periodic keepalive poll (no response frame required)
             break;
 
         case 0xA1: {
@@ -876,6 +886,14 @@ void EchelonBLE::onTargetResistanceChanged(ResistanceCallback cb) {
     _session.onTargetResistanceChanged(cb);
 }
 
+void EchelonBLE::onLedCommand(LedCommandCallback cb) {
+    _session.onLedCommand(cb);
+}
+
+void EchelonBLE::onLedReset(LedResetCallback cb) {
+    _session.onLedReset(cb);
+}
+
 bool EchelonBLE::isConnected() const {
     if (!_impl) return false;
     portENTER_CRITICAL(&_impl->mux);
@@ -1009,6 +1027,8 @@ void EchelonBLE::notifyWorkoutStatus(uint16_t rpm, uint16_t elapsedSeconds, uint
     _session.notifyWorkoutStatus(rpm, elapsedSeconds, revolutions);
 }
 void EchelonBLE::onTargetResistanceChanged(ResistanceCallback cb) { _session.onTargetResistanceChanged(cb); }
+void EchelonBLE::onLedCommand(LedCommandCallback cb) { _session.onLedCommand(cb); }
+void EchelonBLE::onLedReset(LedResetCallback cb) { _session.onLedReset(cb); }
 bool EchelonBLE::isConnected() const { return false; }
 
 #endif // ARDUINO
