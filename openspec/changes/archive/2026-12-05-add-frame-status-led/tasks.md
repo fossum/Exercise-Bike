@@ -24,7 +24,7 @@
 ## 5. End-to-End & Hardware Verification
 
 - [x] 5.1 Run the full native test suite (`pio test -e native`), default serial firmware build (`pio run -e esp32-c6-devkitc-1`), and OTA-enabled build (`PLATFORMIO_BUILD_FLAGS='-DOTA_WIFI_SSID=\"test\" -DOTA_WIFI_PASSWORD=\"testpass\"' pio run -e esp32-c6-devkitc-1`) and verify all tests pass with clean builds and acceptable flash/RAM usage.
-- [ ] 5.2 Verify on ESP32-C6 hardware with the frame LED connected through a conservative series resistor (`150 Ω` recommended starting value) and multimeter current check: confirm safe operating current, BLE pairing quick-blink burst on client connect/disconnect (including second-client pairing), BLE advertising slow blink vs. connected solid output, stand-by dim breathing after `60 s` inactivity and immediate wake on cadence/encoder/BLE events, Echelon `0x71` override and disconnect restore, and Wi-Fi OTA `ConnectingWifi`, `Ready`, `Updating`, and `Error` patterns.
+- [x] 5.2 Verify on ESP32-C6 hardware with the frame LED connected through a conservative series resistor (`150 Ω` recommended starting value) and multimeter current check: confirm safe operating current, BLE pairing quick-blink burst on client connect/disconnect (including second-client pairing), BLE advertising slow blink vs. connected solid output, stand-by dim breathing after `60 s` inactivity and immediate wake on cadence/encoder/BLE events, Echelon `0x71` override and disconnect restore, and Wi-Fi OTA `ConnectingWifi`, `Ready`, `Updating`, and `Error` patterns.
 
 ## Workflow follow-up
 
