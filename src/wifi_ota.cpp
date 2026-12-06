@@ -430,6 +430,10 @@ void WifiOta::onExitOta(LifecycleCallback cb) {
     _exitCallback = cb;
 }
 
+void WifiOta::onOtaProgress(LifecycleCallback cb) {
+    _progressCallback = cb;
+}
+
 void WifiOta::begin(BleServerManager& serverManager) {
     (void)serverManager;
 }
@@ -450,6 +454,10 @@ OtaSession::State WifiOta::getState() const {
 
 const char* WifiOta::getStatusText() const {
     return "IDLE";
+}
+
+const char* WifiOta::getLastError() const {
+    return "";
 }
 
 #else // defined(ARDUINO) && OTA_ENABLED
@@ -572,10 +580,16 @@ WifiOta::WifiOta() : _impl(new Impl()) {
             _impl->otaCallbacksRegistered = true;
             ArduinoOTA.onStart([this]() {
                 _session.onOtaStart();
+                if (_progressCallback) {
+                    _progressCallback();
+                }
             });
             ArduinoOTA.onProgress([this](unsigned int progress, unsigned int total) {
                 _session.onOtaProgress(static_cast<uint32_t>(progress),
                                        static_cast<uint32_t>(total));
+                if (_progressCallback) {
+                    _progressCallback();
+                }
             });
             ArduinoOTA.onEnd([this]() {
                 _session.onOtaEnd();
@@ -658,6 +672,10 @@ void WifiOta::onExitOta(LifecycleCallback cb) {
     _exitCallback = cb;
 }
 
+void WifiOta::onOtaProgress(LifecycleCallback cb) {
+    _progressCallback = cb;
+}
+
 void WifiOta::begin(BleServerManager& serverManager) {
     if (!_impl || serverManager.getServer() == nullptr) {
         return;
@@ -736,6 +754,10 @@ OtaSession::State WifiOta::getState() const {
 
 const char* WifiOta::getStatusText() const {
     return _session.getStatusText();
+}
+
+const char* WifiOta::getLastError() const {
+    return _session.getLastError();
 }
 
 #endif // !defined(ARDUINO) || !OTA_ENABLED

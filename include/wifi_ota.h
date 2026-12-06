@@ -200,6 +200,7 @@ public:
 
     void onEnterOta(LifecycleCallback cb);
     void onExitOta(LifecycleCallback cb);
+    void onOtaProgress(LifecycleCallback cb);
 
     void begin(BleServerManager& serverManager);
     void update();
@@ -208,11 +209,13 @@ public:
     bool isEnabled() const;
     OtaSession::State getState() const;
     const char* getStatusText() const;
+    const char* getLastError() const;
 
 private:
     OtaSession _session;
     LifecycleCallback _enterCallback = nullptr;
     LifecycleCallback _exitCallback = nullptr;
+    LifecycleCallback _progressCallback = nullptr;
 
     struct Impl;
     Impl* _impl = nullptr;
