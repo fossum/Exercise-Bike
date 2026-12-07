@@ -36,31 +36,40 @@ the pin-socket with the notches facing you.
 
 ---
 
-## Controller PCB Connectors (`J1`–`J2`)
+## Controller PCB Connectors (`J1`–`J3`)
 
-Connector pinouts for the carrier PCB (`pcb/echelon_ex5s_controller.kicad_sch` / `pcb/echelon_ex5s_controller.kicad_pcb`), using vertical 2.54 mm (0.1 in) pitch headers that match the bike's 9-pin and 3-pin harnesses 1:1.
+Connector pinouts for the carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_sch` / `hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb`), using vertical 2.54 mm (0.1 in) pitch headers that match the bike's 9-pin and 3-pin harnesses and the 4-pin regulator socket 1:1.
 
-### `J1` — `Bike_Harness_9P` (`1x09`, `2.54 mm` Pitch)
-
-| Pin | Symbol Pin | PCB Net | Connected To | Description |
-| --- | --- | --- | --- | --- |
-| 1 | `MOT_RED` | `MOT_RED` | `U3` Pin 7 (`MOTA_1`) | Motor Positive (H-bridge channel A output 1). |
-| 2 | `MOT_BLK` | `MOT_BLK` | `U3` Pin 8 (`MOTA_2`) | Motor Negative (H-bridge channel A output 2). |
-| 3 | `POT_GND` | `GND` | Common `GND` | Potentiometer ground return. |
-| 4 | `POT_WIPER` | `POT_WIPER` | `U2` `GPIO 2` (`POT_PIN`), `C3` (`100 nF`) | Potentiometer ADC wiper signal. |
-| 5 | `POT_3V3` | `+3V3` | `U2` `3V3` rail | Potentiometer excitation (`+3V3`, never `+5V`). |
-| 6 | `CADENCE` | `CADENCE` | `U2` `GPIO 4` (`CADENCE_PIN`) | Cadence reed-switch pulse input. |
-| 7 | `CADENCE_GND` | `GND` | Common `GND` | Cadence sensor ground return. |
-| 8 | `VIN_12V` | `+12V` | `U1` Pin 1 (`VIN_12V`) | `+12V` DC power supply from bike power brick. |
-| 9 | `GND_12V` | `GND` | Common `GND` | `12V` DC power supply return ground. |
-
-### `J2` — `Encoder_3P` (`1x03`, `2.54 mm` Pitch)
+### `J1` — `Bike_9Pin` (`1x09`, `2.54 mm` Pitch)
 
 | Pin | Symbol Pin | PCB Net | Connected To | Description |
 | --- | --- | --- | --- | --- |
-| 1 | `ENC_A` | `ENC_A` | `U2` `GPIO 6` (`ENC_PIN_A`) | Quadrature Phase A (`CLK`). |
-| 2 | `ENC_B` | `ENC_B` | `U2` `GPIO 5` (`ENC_PIN_B`) | Quadrature Phase B (`DT`). |
-| 3 | `GND` | `GND` | Common `GND` | Encoder ground return. |
+| 1 | `Pin_1` | `MOTOR_A_POS` | `U2` Pin 7 (`AO1`) | Motor Positive (H-bridge channel A output 1). |
+| 2 | `Pin_2` | `MOTOR_A_NEG` | `U2` Pin 8 (`AO2`) | Motor Negative (H-bridge channel A output 2). |
+| 3 | `Pin_3` | `GND` | Common `GND` | Potentiometer ground return. |
+| 4 | `Pin_4` | `POT_WIPER` | `U1` `GPIO 2` (`POT_PIN`), `C9` (`100 nF`) | Potentiometer ADC wiper signal. |
+| 5 | `Pin_5` | `+3V3` | `U1` `3V3` rail, `U2` `VCC` | Potentiometer excitation (`+3V3`, never `+5V`). |
+| 6 | `Pin_6` | `CADENCE` | `U1` `GPIO 4` (`CADENCE_PIN`) | Cadence reed-switch pulse input. |
+| 7 | `Pin_7` | `GND` | Common `GND` | Cadence sensor ground return. |
+| 8 | `Pin_8` | `+12V_RAW` | `J3` Pin 1 (`VIN`) | `+12V` DC power supply from bike power brick. |
+| 9 | `Pin_9` | `GND` | Common `GND` | `12V` DC power supply return ground. |
+
+### `J2` — `Encoder_3Pin` (`1x03`, `2.54 mm` Pitch)
+
+| Pin | Symbol Pin | PCB Net | Connected To | Description |
+| --- | --- | --- | --- | --- |
+| 1 | `Pin_1` | `ENC_A` | `U1` `GPIO 6` (`ENC_PIN_A`) | Quadrature Phase A (`CLK`). |
+| 2 | `Pin_2` | `ENC_B` | `U1` `GPIO 5` (`ENC_PIN_B`) | Quadrature Phase B (`DT`). |
+| 3 | `Pin_3` | `GND` | Common `GND` | Encoder ground return. |
+
+### `J3` — `Regulator_1x4` (`1x04`, `2.54 mm` Pitch)
+
+| Pin | Symbol Pin | PCB Net | Connected To | Description |
+| --- | --- | --- | --- | --- |
+| 1 | `Pin_1` | `+12V_RAW` | `J1` Pin 8 | `+12V` DC input to regulator module. |
+| 2 | `Pin_2` | `GND` | Common `GND` | Regulator ground return. |
+| 3 | `Pin_3` | `+5V_MOTOR` | `U2` `VM`, `C5`, `C7`, `JP1` Pin 1 | Main `5.0V` motor rail (Pins 1–3 fit a standard 3-pin regulator). |
+| 4 | `Pin_4` | `+5V_LOGIC` | `U1` `5V`, `C6`, `C8`, `JP1` Pin 2 | Isolated `~4.6V` MCU rail (bridge `JP1` only if using a 3-pin regulator). |
 
 ---
 
@@ -69,6 +78,8 @@ Connector pinouts for the carrier PCB (`pcb/echelon_ex5s_controller.kicad_sch` /
 - **Board:** `esp32-c6-devkitc-1` (ESP32-C6-DevKitC-1)
 
 > **Pin Reservation Note:** Avoid `GPIO 8` on the ESP32-C6-DevKitC-1, as it is used by the onboard RGB LED. GPIO 12 and GPIO 13: Used by the ESP32-C6's native USB Serial/JTAG interface.
+
+For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOGIC`), KiCad schematics/PCBs, and BOM, see [`docs/hardware_design.md`](hardware_design.md).
 
 ---
 

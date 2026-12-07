@@ -2,7 +2,7 @@
 
 Custom PlatformIO / Arduino firmware for the `esp32-c6-devkitc-1` that drives a motorized exercise bike resistance actuator, reads potentiometer position, rotary encoder input, and reed-switch cadence, and exposes Bluetooth Low Energy (BLE) fitness services (Echelon BLE, FTMS, CPS, and CSC) plus on-demand BLE-triggered Wi-Fi OTA updates.
 
-See [`docs/pinouts.md`](docs/pinouts.md) for wiring and GPIO assignments, [`docs/frame-led.md`](docs/frame-led.md) for frame status LED hardware specs and blink patterns, [`docs/wifi-ota.md`](docs/wifi-ota.md) for Wi-Fi OTA setup and usage, and [`platformio.ini`](platformio.ini) for build and test environments.
+See [`docs/pinouts.md`](docs/pinouts.md) for wiring and GPIO assignments, [`docs/hardware_design.md`](docs/hardware_design.md) for the standalone 4-pin 5V buck breakout (`VIN, GND, VOUT, VOUT_MCU` with 3-pin regulator fallback bridge), KiCad schematics/PCBs, and BOM, [`docs/frame-led.md`](docs/frame-led.md) for frame status LED hardware specs and blink patterns, [`docs/wifi-ota.md`](docs/wifi-ota.md) for Wi-Fi OTA setup and usage, and [`platformio.ini`](platformio.ini) for build and test environments.
 
 ## Wi-Fi OTA Firmware Updates (Quick Start)
 

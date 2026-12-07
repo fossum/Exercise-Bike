@@ -1,0 +1,119 @@
+# Hardware Design & 5V Power Stage
+
+This document covers the custom controller electronics, the standalone 4-pin 12V-to-5V synchronous buck breakout board, motor/logic rail isolation, 3-pin regulator fallback bridge, PCB layout rules, and DigiKey-sourced bill of materials. For bike harness connectors and ESP32-C6 GPIO assignments, see [`docs/pinouts.md`](pinouts.md).
+
+## KiCad Projects
+
+KiCad schematics, PCB layouts, and the full CSV bill of materials live under [`hardware/`](../hardware/):
+
+- **Standalone 5V Buck Breakout** ([`hardware/ap63300_breakout/`](../hardware/ap63300_breakout/)): Self-contained, standalone KiCad project implementing the `AP63300QWU-7` 12V→5V (3.8V–32V input, 3A continuous) synchronous buck regulator, reverse-polarity input protection (`D1`), auto-start enable (`R3` + off-header `TP1`/`TP_EN`), and diode-isolated microcontroller power (`D2` + `C10`/`C11`) on a `1×4` `2.54mm` (`0.1"`) header ordered `1=VIN, 2=GND, 3=VOUT, 4=VOUT_MCU`. Pins 1–3 match standard 3-pin 12V-to-5V regulators (`7805` / `R-78` / drop-in bucks) 1:1.
+- **Main Controller Carrier** ([`hardware/echelon_ex5s_controller/`](../hardware/echelon_ex5s_controller/)): Carrier PCB integrating the 9-pin bike connector (`J1`), 3-pin encoder header (`J2`), `1×4` `2.54mm` regulator module socket (`J3`) with an open-by-default Pin 3↔Pin 4 solder bridge (`JP1`), carrier-side rail bulk/HF decoupling (`C5`–`C8`), ADC filtering (`C9`), `TB6612FNG` motor driver (`U2`), and `ESP32-C6-DevKitC-1` (`U1`).
+- **Bill of Materials**: [`hardware/BOM.csv`](../hardware/BOM.csv).
+
+---
+
+## `1×4` Regulator Header Interface (`J1` on Breakout / `J3` on Carrier)
+
+| Pin | Breakout Pin | Carrier Net | Standard 3-Pin Regulator Match | Function |
+| :---: | :--- | :--- | :---: | :--- |
+| `1` | `VIN` | `+12V_RAW` | Pin 1 (`VIN`) | Raw DC input (`3.8V–32V` on breakout; `+12V` from bike `J1` Pin 8 on carrier). Protected by `D1` on breakout. |
+| `2` | `GND` | `GND` | Pin 2 (`GND`) | Common power and logic ground return. |
+| `3` | `VOUT` | `+5V_MOTOR` | Pin 3 (`VOUT`) | Unisolated regulated `+5.0V` output (`3A` max). Drives `TB6612FNG` `VM` on the carrier. |
+| `4` | `VOUT_MCU` | `+5V_LOGIC` | *(Unpopulated — bridge `JP1`)* | Diode-isolated (`D2`), locally decoupled `~4.6V` output for microcontroller `5V` input (`ESP32-C6`). |
+
+- **Using the 4-Pin AP63300 Breakout (Recommended):** Plug `ap63300_5v_breakout` into carrier socket `J3` (Pins 1–4) and leave **`JP1` OPEN**. `D1` protects the 12V input against reverse polarity, Pin 3 powers the motor driver (`+5V_MOTOR`), and Pin 4 powers the ESP32-C6 (`+5V_LOGIC`, `~4.6V`) isolated from motor current dips.
+- **Using a Standard 3-Pin 12V-to-5V Regulator (Fallback):** Plug any standard 3-pin `VIN, GND, VOUT` 5V regulator into `J3` Pins 1–3 (leaving Pin 4 empty) and **solder-bridge `JP1`** on the carrier PCB to tie Pin 3 (`+5V_MOTOR`) to Pin 4 (`+5V_LOGIC`). Note that this fallback omits `D1` reverse-polarity protection and `D2` motor/logic brownout isolation unless built into the chosen 3-pin module (carrier caps `C5`–`C8` still provide local bulk and HF decoupling).
+
+---
+
+## Power Distribution & Split-Rail Isolation
+
+```text
+Standalone Breakout (hardware/ap63300_breakout/)
+J1-1 (VIN) ──[ D1: 1N5822RLG ]──> +12V_PROT ──┬──[ R3: 100k ]──> EN (TP1 / TP_EN)
+                                              ├──[ C1: 10uF 50V ]──> GND
+                                              └──> U3 (AP63300QWU-7) ──> [ L1: 6.8uH ] ──> [ C2A || C2B: 44uF ]
+                                                                                                  │
+                                                                                             +5V_BUCK_MAIN
+                                                                                                  │
+                                                      ┌───────────────────────────────────────────┴────────────────────────────────┐
+                                                      ▼ (J1-3: VOUT, 5.0V)                                                         ▼
+                                                Carrier J3-3                                                                [ D2: 1N5819-E3/54 ]
+                                                      │                                                                            │
+                                              +5V_MOTOR ──┬──[ JP1: Open (Bridge ONLY for 3-Pin Reg) ]──┬── +5V_LOGIC (~4.6V) <──[ C10: 22uF || C11: 100nF ]
+                                                          │                                             │                     (J1-4: VOUT_MCU -> Carrier J3-4)
+                                             [ C5: 470uF || C7: 100nF ]                    [ C6: 470uF || C8: 100nF ]
+                                                          │                                             │
+                                                          ▼                                             ▼
+                                                U2: TB6612FNG (VM)                            U1: ESP32-C6 (5V Pin)
+```
+
+- **12V Input Protection (`D1`, on Breakout):** `+12V_RAW` on Pin 1 passes through series Schottky diode `D1` (`1N5822RLG`, 40V / 3A) to form `+12V_PROT`, preventing reverse-polarity damage during both standalone breadboard use and carrier installation.
+- **Motor Power Branch (`VOUT` / `+5V_MOTOR`):** Connected directly to `+5V_BUCK_MAIN` (no isolation diode drop) on Pin 3, with carrier-side local bulk (`C5`: `470µF` 25V low-ESR) and high-frequency (`C7`: `100nF` 50V X7R) decoupling adjacent to `U2` (`TB6612FNG` `VM`).
+- **Logic Power Branch (`VOUT_MCU` / `+5V_LOGIC`):** Isolated from motor current transients and voltage dips via Schottky diode `D2` (`1N5819-E3/54`, 40V / 1A) with compact local SMD decoupling (`C10`: `22µF` 16V, `C11`: `100nF` 50V) on the breakout feeding Pin 4, plus carrier-side bulk (`C6`: `470µF` 25V low-ESR) and HF (`C8`: `100nF` 50V X7R) decoupling adjacent to `U1` (`ESP32-C6-DevKitC-1` `5V`). Because of the `1N5819` forward drop, `U1` receives `~4.6V` at its `5V` input pin—comfortably within its onboard `3.3V` LDO dropout margin—while preventing motor startup/stall dips from discharging `C6` and browning out the MCU.
+- **ADC Filtering & Standby Control (on Carrier):** `C9` (`100nF` 50V X7R) low-pass filters `POT_WIPER` (`GPIO 2`) to `GND`, and `GPIO 7` (`PIN_STBY`) wires directly to `U2` `STBY` so firmware holds the H-bridge in hardware standby when idle.
+
+---
+
+## 5V Synchronous Buck Regulator (`U3: AP63300QWU-7`)
+
+The `AP63300QWU-7` (TSOT-23-6, 3.8V–32V input, 3A continuous output, 500 kHz PFM/PWM) is paired with 50V-rated input passives (`C1`, `C3`, `C4`) so the standalone breakout remains reusable up to `32V` input and targets `90%+` efficiency.
+
+| Pin | Name | Connection |
+| :---: | :--- | :--- |
+| `1` | `FB` | Junction of `R1` (`158kΩ` 1% to `VOUT`), `R2` (`30.1kΩ` 1% to `GND`), and `C4` (`47pF` 50V C0G across `R1`). Target output: $V_{\text{OUT}} = 0.8\text{ V} \times (1 + 158\text{ k}\Omega / 30.1\text{ k}\Omega) = 4.999\text{ V}$. |
+| `2` | `EN` | Precision enable (35V-rated, 1.18V rising threshold). Pulled up to `+12V_PROT` via `R3` (`100kΩ`) for automatic startup and exposed off-header on test pad `TP1` (`TP_EN`) for optional external enable/shutdown control. |
+| `3` | `VIN` | `+12V_PROT` bypassed by `C1` (`10µF` 50V X7R, 1210). |
+| `4` | `GND` | Direct connection to solid `B.Cu` ground plane via immediate stitching vias. |
+| `5` | `SW` | Switching node to `L1` (`6.8µH` shielded inductor) Pin 1 and `C3` (`100nF` 50V) Pin 2. |
+| `6` | `BST` | High-side gate drive bootstrap to `C3` (`100nF` 50V) Pin 1. |
+
+---
+
+## PCB Layout & Noise Isolation Constraints
+
+Both `ap63300_5v_breakout.kicad_pcb` and `echelon_ex5s_controller.kicad_pcb` enforce:
+
+1. **Hot-Loop Minimization (Breakout):** `C1` (`10µF` 50V) placed within `< 2mm` of `U3` Pin 3 (`VIN`) and Pin 4 (`GND`).
+2. **Ground Plane Integrity (Both Boards):** Uninterrupted bottom-layer (`B.Cu`) solid ground pour with multiple GND stitching vias adjacent to `U3` Pin 4 and `C1`/`C2A`/`C2B`/`C10`/`C11` ground pads on the breakout.
+3. **3A Current Handling & EMI Control:** Wide copper pours/traces (`≥ 1.5mm` width on `1 oz` copper) for `VIN`, `+12V_PROT`, `SW`, `VOUT`, and `+5V_MOTOR`, while keeping the `SW` node area compact to minimize radiated EMI.
+4. **Analog & Sensor Isolation (Carrier):** `POT_WIPER` (`GPIO 2`), `ENC_A`/`ENC_B` (`GPIO 6`/`GPIO 5`), and `CADENCE` (`GPIO 4`) routed away from the regulator module socket (`J3`) and high-current `+12V_RAW`/`+5V_MOTOR` paths to prevent inductive coupling into 12-bit ADC readings and interrupt inputs.
+
+---
+
+## Bill of Materials (DigiKey Sourcing)
+
+Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv).
+
+### Standalone 4-Pin 5V Buck Breakout (`hardware/ap63300_breakout/`)
+
+| RefDes | Component | MPN | Package | Specs / Role | Qty |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| `U3` | Synchronous Buck IC | `AP63300QWU-7` | TSOT-23-6 | 3.8V–32V In, 5.0V Out, 3A Max, 500kHz, PFM/PWM | 1 |
+| `L1` | Shielded Power Inductor | `SRR1260-6R8Y` (alt: `SPM6545VT-6R8M-D`) | SMD | 6.8µH, 6.3A Isat, 18mΩ DCR | 1 |
+| `C1` | Input Bulk Capacitor | `1210B106M500CT` | 1210 | 10µF, 50V, X7R (derated for full 32V reuse) | 1 |
+| `C2A, C2B` | Output Bulk Capacitors | `GRM319R61C226ME15D` | 1206 | 22µF, 16V, X5R (parallel = 44µF nominal on `VOUT`) | 2 |
+| `C3` | Bootstrap Capacitor | Generic MLCC (Yageo/KEMET) | 0805 | 100nF (0.1µF), 50V, X7R (`BST` to `SW`) | 1 |
+| `C4` | Feedforward Capacitor | `C0805C470J5GACTU` | 0805 | 47pF, 50V, C0G/NP0 (parallel with `R1`) | 1 |
+| `R1` | Feedback Top Resistor | Generic Thick/Thin Film | 0805 | 158kΩ, 1% (`VOUT` to `FB`) | 1 |
+| `R2` | Feedback Bottom Resistor | Generic Thick/Thin Film | 0805 | 30.1kΩ, 1% (`FB` to `GND`) | 1 |
+| `R3` | Enable Pull-Up Resistor | Generic Thick/Thin Film | 0805 | 100kΩ, 1% (`+12V_PROT` to `EN` auto-start) | 1 |
+| `D1` | Reverse-Polarity Input Diode | `1N5822RLG` (onsemi) | DO-201AD (TH) | 40V, 3A Schottky on Pin 1 `VIN` → `+12V_PROT` | 1 |
+| `D2` | Logic Rail Isolation Diode | `1N5819-E3/54` (Vishay) | DO-41 (TH) | 40V, 1A Schottky isolating Pin 4 `VOUT_MCU` (`~4.6V`) | 1 |
+| `C10` | MCU Rail Local Bulk Cap | `GRM319R61C226ME15D` | 1206 | 22µF, 16V, X5R (local `VOUT_MCU` decoupling) | 1 |
+| `C11` | MCU Rail Local HF Bypass Cap | Generic MLCC (Yageo/KEMET) | 0805 | 100nF, 50V, X7R (local `VOUT_MCU` HF bypass) | 1 |
+| `J1` | 4-Pin Breakout Header | Generic 1×4 2.54mm Header | PinHeader 1×04 | `1=VIN, 2=GND, 3=VOUT, 4=VOUT_MCU` | 1 |
+| `TP1` (`TP_EN`) | Enable Test Pad | PCB Copper Pad (DNP) | Pad 1.5mm | Off-header `EN` test pad for optional external control | 1 |
+
+### Main Controller Carrier (`hardware/echelon_ex5s_controller/`)
+
+| RefDes | Component | MPN | Package | Specs / Role | Qty |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| `U1` | Microcontroller Dev Board | `ESP32-C6-DevKitC-1` | Module | ESP32-C6 MCU powered via `+5V_LOGIC` (`~4.6V` on `5V` pin) | 1 |
+| `U2` | Motor H-Bridge Driver | `TB6612FNG` | Module | Dual H-bridge (`VM` on `+5V_MOTOR`, `STBY` wired to `GPIO 7`) | 1 |
+| `J1` | 9-Pin Bike Header | Generic 1×9 2.54mm Header | PinHeader 1×09 | Bike harness (Pin 8 `+12V_RAW`, Pin 9 `GND`) | 1 |
+| `J2` | 3-Pin Encoder Header | Generic 1×3 2.54mm Header | PinHeader 1×03 | Quadrature encoder (`ENC_A`, `ENC_B`, `GND`) | 1 |
+| `J3` | 4-Pin Regulator Socket | Generic 1×4 2.54mm Socket | PinHeader 1×04 | Accepts 4-pin breakout (`JP1` open) or 3-pin regulator on Pins 1–3 (`JP1` bridged) | 1 |
+| `JP1` | 3-Pin Fallback Bridge | PCB Solder Jumper (Open, DNP) | SolderJumper 2-Pad | Bridge Pin 3 (`+5V_MOTOR`) ↔ Pin 4 (`+5V_LOGIC`) ONLY for 3-pin regulators | 1 |
+| `C5, C6` | Local Rail Bulk Capacitors | `EEU-FK1E471` (Panasonic) | Radial TH (8×15mm) | 470µF, 25V Low-ESR (`C5` at TB6612 `VM`, `C6` at ESP32 `5V`) | 2 |
+| `C7, C8, C9` | High-Freq Decoupling Caps | `K104K15X7RF53L2` (`BC3324-ND`) | Radial TH (2.5mm LS) | 100nF, 50V, X7R (`C7` `VM`, `C8` ESP32 `5V`, `C9` `POT_WIPER` ADC) | 3 |
