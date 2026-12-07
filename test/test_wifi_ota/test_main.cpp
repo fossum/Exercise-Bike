@@ -353,6 +353,39 @@ void test_ota_session_ble_disconnect_persistence_and_error_reentry(void) {
     TEST_ASSERT_EQUAL_INT(2, h.startOtaCalls);
 }
 
+void test_ota_exit_error_visibility_and_wifi_ota_hooks(void) {
+    OtaSession::Config cfg;
+    cfg.wifiConnectTimeoutMs = 1000;
+    OtaSession session(cfg);
+
+    std::vector<std::string> exitErrors;
+    OtaSession::Transports t;
+    t.isWifiConnected = []() { return false; };
+    t.onExitOta = [&]() {
+        exitErrors.emplace_back(session.getLastError());
+    };
+    session.setTransports(t);
+
+    // 1. Normal cancel teardown exposes empty lastError during onExitOta
+    const uint8_t startByte = 0x01;
+    const uint8_t cancelByte = 0x00;
+    session.handleControlWrite(&startByte, 1, 100);
+    session.handleControlWrite(&cancelByte, 1, 200);
+    TEST_ASSERT_EQUAL_UINT(1, exitErrors.size());
+    TEST_ASSERT_EQUAL_STRING("", exitErrors[0].c_str());
+
+    // 2. Timeout error teardown exposes non-empty lastError ("wifi_timeout") during onExitOta
+    session.handleControlWrite(&startByte, 1, 300);
+    session.tick(1300);
+    TEST_ASSERT_EQUAL_UINT(2, exitErrors.size());
+    TEST_ASSERT_EQUAL_STRING("wifi_timeout", exitErrors[1].c_str());
+
+    // 3. WifiOta wrapper exposes getLastError() and onOtaProgress() cleanly when OTA is disabled/native
+    WifiOta ota;
+    ota.onOtaProgress([]() {});
+    TEST_ASSERT_EQUAL_STRING("", ota.getLastError());
+}
+
 int runUnityTests(void) {
     UNITY_BEGIN();
     RUN_TEST(test_ota_command_parsing_and_status_formatters);
@@ -360,6 +393,7 @@ int runUnityTests(void) {
     RUN_TEST(test_ota_session_happy_path_progress_and_cancel_lockout);
     RUN_TEST(test_ota_session_timeouts_and_cancellations);
     RUN_TEST(test_ota_session_ble_disconnect_persistence_and_error_reentry);
+    RUN_TEST(test_ota_exit_error_visibility_and_wifi_ota_hooks);
     return UNITY_END();
 }
 

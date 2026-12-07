@@ -27,6 +27,13 @@ the pin-socket with the notches facing you.
 | 2 | Signal B | GPIO w/interrupt | Quadrature Phase B (`DT`) GPIO w/interrupt. |
 | 3 | Ground | Ground | The sensor's ground return. |
 
+### 2-Pin Frame LED Connector
+
+| Pin | Signal | Board Pin | Description |
+| --- | --- | --- | --- |
+| 1 | LED Cathode (`-`) | `GND` | Frame status LED negative/ground return (left pin, notches facing you). |
+| 2 | LED Anode (`+`) | `GPIO 10` (`FRAME_LED_PIN`) via `100 Ω` | Frame status LED positive drive through external `100 Ω` series resistor (right pin, notches facing you). |
+
 ---
 
 ## Controller PCB Connectors (`J1`–`J3`)
@@ -85,6 +92,7 @@ For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOG
 | `GPIO 5` | `ENC_PIN_B` | Rotary Encoder | Phase B (`DT`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `GPIO 6` | `ENC_PIN_A` | Rotary Encoder | Phase A (`CLK`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `GPIO 7` | `PIN_STBY` | Resistance Motor Driver | Standby | `OUTPUT` | Drive `HIGH` (3.3V) to enable H-bridge; `LOW` (0V) to standby when idle |
+| `GPIO 10` | `FRAME_LED_PIN` | Frame Status LED | Single-Color PWM | `OUTPUT` (8-bit PWM) | External series current-limiting resistor or low-side driver required; set `-1` when unwired; see [`docs/frame-led.md`](frame-led.md) |
 | `GPIO 19` | `PIN_AIN2` | Resistance Motor Driver | `AIN2` | `OUTPUT` | Active `HIGH` for Reverse (decreases Pot ADC) |
 | `GPIO 20` | `PIN_AIN1` | Resistance Motor Driver | `AIN1` | `OUTPUT` | Active `HIGH` for Forward (increases Pot ADC) |
 | `GPIO 21` | `PIN_PWM` | Resistance Motor Driver | `PWM` | `OUTPUT` | 8-bit PWM speed control (currently set to 80% speed) |
@@ -145,3 +153,11 @@ For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOG
 | Interface | Radio / Stack | Configuration |
 | --- | --- | --- |
 | BLE GATT Peripheral | ESP32-C6 2.4 GHz BLE (NimBLE) | Advertises `0bf669f0-45f2-11e7-9598-0800200c9a66` as `ECHEX-5s-109843`; primary service `0x69f1` (`0x69f2` Write, `0x69f3` Read/Notify, `0x69f4` Notify) |
+
+---
+
+### 6. Frame Status LED (`FrameLed`)
+
+| Signal | ESP32-C6 Pin | Configuration |
+| --- | --- | --- |
+| Single-Color Status LED | `GPIO 10` (`FRAME_LED_PIN`, or `-1` when unwired) | `OUTPUT`, 8-bit PWM (`activeHigh = true`, default `maxBrightness = 200`). Requires an external current-limiting resistor or low-side transistor driver — see [`docs/frame-led.md`](frame-led.md) for schematics, electrical specs, and status patterns. |

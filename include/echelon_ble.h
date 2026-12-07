@@ -90,10 +90,14 @@ public:
     using ResponseFn = std::function<void(const uint8_t* data, size_t len, const char* label)>;
     using NotifyFn = std::function<bool(const uint8_t* data, size_t len, const char* label)>;
     using ResistanceCallback = std::function<void(int newLevel)>;
+    using LedCommandCallback = std::function<void(const uint8_t* payload, size_t payloadLen)>;
+    using LedResetCallback = std::function<void()>;
     using LogFn = std::function<void(const char* message)>;
 
     void setTransports(ResponseFn sendResponse, NotifyFn sendNotification, LogFn logLine = nullptr);
     void onTargetResistanceChanged(ResistanceCallback cb) { _resCallback = cb; }
+    void onLedCommand(LedCommandCallback cb) { _ledCallback = cb; }
+    void onLedReset(LedResetCallback cb) { _ledResetCallback = cb; }
 
     void reset();
 
@@ -133,6 +137,8 @@ private:
     ResponseFn _sendResponse = nullptr;
     NotifyFn _sendNotification = nullptr;
     ResistanceCallback _resCallback = nullptr;
+    LedCommandCallback _ledCallback = nullptr;
+    LedResetCallback _ledResetCallback = nullptr;
     LogFn _logLine = nullptr;
 
     void emitLog(const char* line) const;
@@ -148,6 +154,8 @@ class BleServerManager;
 class EchelonBLE {
 public:
     using ResistanceCallback = EchelonSession::ResistanceCallback;
+    using LedCommandCallback = EchelonSession::LedCommandCallback;
+    using LedResetCallback = EchelonSession::LedResetCallback;
 
     explicit EchelonBLE(const char* deviceName = "ECHEX-5s-109843");
     ~EchelonBLE();
@@ -165,8 +173,12 @@ public:
 
     // Register a callback for when the tablet commands a new resistance level (1-32)
     void onTargetResistanceChanged(ResistanceCallback cb);
+    // Register callbacks for Echelon 0x71 LED commands and session disconnect resets
+    void onLedCommand(LedCommandCallback cb);
+    void onLedReset(LedResetCallback cb);
 
     bool isConnected() const;
+    bool isStreamingEnabled() const { return _session.isStreamingEnabled(); }
 
 private:
     const char* _deviceName;
