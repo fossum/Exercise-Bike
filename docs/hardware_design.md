@@ -7,7 +7,7 @@ This document covers the custom controller electronics, the standalone 4-pin 12V
 KiCad schematics, PCB layouts, and the full CSV bill of materials live under [`hardware/`](../hardware/):
 
 - **Standalone 5V Buck Breakout** ([`hardware/ap63300_breakout/`](../hardware/ap63300_breakout/)): Self-contained, standalone KiCad project implementing the `AP63300QWU-7` 12V→5V (3.8V–32V input, 3A continuous) synchronous buck regulator, reverse-polarity input protection (`D1`), auto-start enable (`R3` + off-header `TP1`/`TP_EN`), and diode-isolated microcontroller power (`D2` + `C10`/`C11`) on a `1×4` `2.54mm` (`0.1"`) header ordered `1=VIN, 2=GND, 3=VOUT, 4=VOUT_MCU`. Pins 1–3 match standard 3-pin 12V-to-5V regulators (`7805` / `R-78` / drop-in bucks) 1:1.
-- **Main Controller Carrier** ([`hardware/echelon_ex5s_controller/`](../hardware/echelon_ex5s_controller/)): Carrier PCB integrating the 9-pin bike connector (`J1`), 3-pin encoder header (`J2`), `1×4` `2.54mm` regulator module socket (`J3`) with an open-by-default Pin 3↔Pin 4 solder bridge (`JP1`), 2-pin `2.54mm` JST-compatible switched `12V` screen power output (`J4`) driven by a high-side soft-start P-MOSFET load switch (`Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`) on `GPIO 18`, carrier-side rail bulk/HF decoupling (`C5`–`C8`), ADC filtering (`C9`), `TB6612FNG` motor driver (`U2`), and `ESP32-C6-DevKitC-1` (`U1`).
+- **Main Controller Carrier** ([`hardware/echelon_ex5s_controller/`](../hardware/echelon_ex5s_controller/)): `70.0 mm × 55.0 mm` drop-in carrier PCB matching the original board outline with four `2.5 mm` non-plated (`NPTH`) mounting holes (`H1`–`H4`) on a `62.0 mm × 48.0 mm` pattern. Integrates the 9-pin bike connector (`J1`), 3-pin encoder header (`J2`), `1×4` `2.54mm` regulator module socket (`J3`) with an open-by-default Pin 3↔Pin 4 solder bridge (`JP1`), 2-pin `2.54mm` JST-compatible switched `12V` screen power output (`J4`) driven by a high-side soft-start P-MOSFET load switch (`Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`) on `D7`/`GPIO 44`, 2-pin frame status LED header (`J5`) with `100 Ω` series resistor (`R8`) on `D1`/`GPIO 2`, carrier-side rail bulk/HF decoupling (`C5`–`C8`), ADC filtering (`C9`), `TB6612FNG` motor driver (`U2`), and `Seeed Studio XIAO ESP32S3` (`U1`, pin-compatible with XIAO ESP32C6).
 - **Bill of Materials**: [`hardware/BOM.csv`](../hardware/BOM.csv).
 
 ---
@@ -146,8 +146,8 @@ Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv).
 
 | RefDes | Component | MPN | Package | Specs / Role | Qty |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| `U1` | Microcontroller Dev Board | `ESP32-C6-DevKitC-1` | Module | ESP32-C6 MCU powered via `+5V_LOGIC` (`~4.6V` on `5V` pin) | 1 |
-| `U2` | Motor H-Bridge Driver | `TB6612FNG` | Module | Dual H-bridge (`VM` on `+5V_MOTOR`, `STBY` wired to `GPIO 7`) | 1 |
+| `U1` | Microcontroller Dev Board | `113991114` (`Seeed Studio XIAO ESP32S3`) | Module (`21×17.8mm`) | ESP32-S3 MCU (8MB Flash, 8MB PSRAM, USB-C, U.FL antenna) powered via `+5V_LOGIC` (`~4.6V` on `5V` pin) | 1 |
+| `U2` | Motor H-Bridge Driver | `TB6612FNG` | Module | Dual H-bridge (`VM` on `+5V_MOTOR`, `STBY` wired to `D10` / `GPIO 9`) | 1 |
 | `J1` | 9-Pin Bike Header | Generic 1×9 2.54mm Header | PinHeader 1×09 | Bike harness (Pin 8 `+12V_RAW`, Pin 9 `GND`) | 1 |
 | `J2` | 3-Pin Encoder Header | Generic 1×3 2.54mm Header | PinHeader 1×03 | Quadrature encoder (`ENC_A`, `ENC_B`, `GND`) | 1 |
 | `J3` | 4-Pin Regulator Socket | Generic 1×4 2.54mm Socket | PinHeader 1×04 | Accepts 4-pin breakout (`JP1` open) or 3-pin regulator on Pins 1–3 (`JP1` bridged) | 1 |
@@ -156,9 +156,11 @@ Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv).
 | `C7, C8, C9` | High-Freq Decoupling Caps | `K104K15X7RF53L2` (`BC3324-ND`) | Radial TH (2.5mm LS) | 100nF, 50V, X7R (`C7` `VM`, `C8` ESP32 `5V`, `C9` `POT_WIPER` ADC) | 3 |
 | `J4` | 2-Pin Switched 12V Screen Header | Generic 1×2 2.54mm JST-Compatible Header | PinHeader 1×02 | Switched 12V display passthrough (`1=+12V_SCREEN`, `2=GND`; up to 3A) | 1 |
 | `Q1` | High-Side P-Channel MOSFET | `SI4435DDY-T1-GE3` (alt: `FDS6679AZ`) | SO-8 (8-SOIC) | -30V, -11.4A ($T_C$), $V_{GS(\max)}=\pm 20\text{ V}$, $\le 24\text{ m}\Omega$ @ -10V | 1 |
-| `Q2` | Low-Side N-Channel Gate Driver | `BSS138-7-F` (Diodes Inc.) | SOT-23-3 | 50V, 200mA, $V_{GS(\text{th})} \le 1.5\text{ V}$ (3.3V `GPIO 18` level shifter) | 1 |
+| `Q2` | Low-Side N-Channel Gate Driver | `BSS138-7-F` (Diodes Inc.) | SOT-23-3 | 50V, 200mA, $V_{GS(\text{th})} \le 1.5\text{ V}$ (3.3V `D7`/`GPIO 44` level shifter) | 1 |
 | `R4, R7` | Pull-Up / Boot-Off Pull-Down Resistors | `RC0805FR-07100KL` | 0805 | 100kΩ, 1% (`R4`: `Q1` gate pull-up; `R7`: `Q2` boot-off pull-down) | 2 |
 | `R5` | Gate Drive / Divider Resistor | `RC0805FR-0722KL` | 0805 | 22kΩ, 1% (`Q1` gate to `Q2` drain; sets $V_{GS} \approx -9.8\text{ V}$ & soft-start RC) | 1 |
-| `R6` | MCU Series Gate Resistor | `RC0805FR-071KL` | 0805 | 1kΩ, 1% (`GPIO 18` to `Q2` gate series protection/damping) | 1 |
+| `R6` | MCU Series Gate Resistor | `RC0805FR-071KL` | 0805 | 1kΩ, 1% (`D7`/`GPIO 44` to `Q2` gate series protection/damping) | 1 |
 | `C12` | Soft-Start Capacitor | `CC0805KRX7R9BB104` | 0805 | 100nF, 50V, X7R (across `Q1` S–G; ~2–5ms inrush ramp) | 1 |
 | `D3` | Inductive Turn-Off Catch Diode | `1N5819-E3/54` (Vishay) | DO-41 (TH) | 40V, 1A Schottky (cathode to `+12V_SCREEN`, anode to `GND`) | 1 |
+| `J5` | 2-Pin Frame LED Header | Generic 1×2 2.54mm Header | PinHeader 1×02 | Frame status LED (Pin 1 `GND`, Pin 2 Anode via `R8`) | 1 |
+| `R8` | Frame LED Series Resistor | `CFR-25JB-52-100R` (Generic 1/4W) | Axial TH (DIN0207) | `100 Ω`, 1/4W, 5% series current-limiting resistor (`D1`/`GPIO 2` → `J5` Pin 2) | 1 |
