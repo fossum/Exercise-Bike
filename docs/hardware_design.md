@@ -7,7 +7,7 @@ This document covers the custom controller electronics, the standalone 4-pin 12V
 KiCad schematics, PCB layouts, and the full CSV bill of materials live under [`hardware/`](../hardware/):
 
 - **Standalone 5V Buck Breakout** ([`hardware/ap63300_breakout/`](../hardware/ap63300_breakout/)): Self-contained, standalone KiCad project implementing the `AP63300QWU-7` 12V→5V (3.8V–32V input, 3A continuous) synchronous buck regulator, reverse-polarity input protection (`D1`), auto-start enable (`R3` + off-header `TP1`/`TP_EN`), and diode-isolated microcontroller power (`D2` + `C10`/`C11`) on a `1×4` `2.54mm` (`0.1"`) header ordered `1=VIN, 2=GND, 3=VOUT, 4=VOUT_MCU`. Pins 1–3 match standard 3-pin 12V-to-5V regulators (`7805` / `R-78` / drop-in bucks) 1:1.
-- **Main Controller Carrier** ([`hardware/echelon_ex5s_controller/`](../hardware/echelon_ex5s_controller/)): Carrier PCB integrating the 9-pin bike connector (`J1`), 3-pin encoder header (`J2`), `1×4` `2.54mm` regulator module socket (`J3`) with an open-by-default Pin 3↔Pin 4 solder bridge (`JP1`), carrier-side rail bulk/HF decoupling (`C5`–`C8`), ADC filtering (`C9`), `TB6612FNG` motor driver (`U2`), and `ESP32-C6-DevKitC-1` (`U1`).
+- **Main Controller Carrier** ([`hardware/echelon_ex5s_controller/`](../hardware/echelon_ex5s_controller/)): Carrier PCB integrating the 9-pin bike connector (`J1`), 3-pin encoder header (`J2`), `1×4` `2.54mm` regulator module socket (`J3`) with an open-by-default Pin 3↔Pin 4 solder bridge (`JP1`), 2-pin `2.54mm` JST-compatible switched `12V` screen power output (`J4`) driven by a high-side soft-start P-MOSFET load switch (`Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`) on `GPIO 18`, carrier-side rail bulk/HF decoupling (`C5`–`C8`), ADC filtering (`C9`), `TB6612FNG` motor driver (`U2`), and `ESP32-C6-DevKitC-1` (`U1`).
 - **Bill of Materials**: [`hardware/BOM.csv`](../hardware/BOM.csv).
 
 ---
@@ -70,14 +70,51 @@ The `AP63300QWU-7` (TSOT-23-6, 3.8V–32V input, 3A continuous output, 500 kHz P
 
 ---
 
+## Switched 12V Screen Power Stage (`J4`, `Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`)
+
+The main controller carrier breaks out a switchable `12V` display passthrough on **`J4`** (`1×2`, `2.54mm` pitch vertical JST-compatible header: `Pin 1 = +12V_SCREEN`, `Pin 2 = GND`, up to `3A` continuous) controlled by **`GPIO 18`** (`SCREEN_PWR_PIN`).
+
+```text
+                       +12V_RAW (from J1 Pin 8, >= 1.5mm copper pour)
+                          |
+              +-----------+--------------------+
+              |                                |
+          [ R4: 100k ]                       [ S ] (Pins 1-3)
+              |                                |
+              +----[ C12: 100nF 50V ]----------+  Q1: SI4435DDY-T1-GE3 (SO-8)
+              |                                |      (-30V, 11.4A, <=24mOhm, Vgs=+-20V)
+              +----[ G ] (Pin 4)---------------+
+              |                                |
+         [ R5: 22k ]                         [ D ] (Pins 5-8)
+              |                                |
+              |                                +-------+------> +12V_SCREEN (>= 1.5mm pour)
+            [ D ]                                      |             |
+  GPIO 18 --[ R6: 1k ]--[ G ] Q2: BSS138-7-F       [ D3: 1N5819 ]    +--> J4 Pin 1 (+12V_SCREEN)
+      |                 [ S ] (SOT-23-3)             (cathode up)         J4 Pin 2 (GND)
+  [ R7: 100k ]            |                            |
+      |                   |                            |
+     GND                 GND                          GND
+```
+
+- **High-Side Solid-Ground Switching (`Q1`, `Q2`):** Switching the high-side `+12V` rail with `Q1` (`SI4435DDY-T1-GE3`, alt `FDS6679AZ`) keeps display `GND` (`J4` Pin 2) solidly tied to the carrier ground plane at all times. At `3A` continuous load, conduction loss is $P = 3^2 \times 0.024\text{ }\Omega = 0.22\text{ W}$ (cool to the touch on SO-8 with no heatsink).
+- **Gate Divider & Soft-Start Inrush Limiting (`R4`, `R5`, `C12`):** When `Q2` (`BSS138-7-F`, logic-level `V_GS(th) <= 1.5V`) pulls `R5` to `GND`, `R4`/`R5` (`100kΩ`/`22kΩ`) drive `Q1` to $V_{GS} \approx -9.84\text{ V}$ (well inside `±20V` absolute max). Capacitor `C12` (`100nF` 50V X7R across `Q1` S–G) forms an RC ramp ($\tau_{\text{on}} = (R_4 \parallel R_5) \cdot C_{12} \approx 1.8\text{ ms}$, producing a `~2–5 ms` output rise) that limits capacitive tablet inrush so `+12V_RAW` does not sag and brown out the MCU.
+- **Boot-Off Fail-Safe (`R6`, `R7`):** While `ESP32-C6` resets (`GPIO 18` high-impedance), `R7` (`100kΩ`) pulls `Q2`'s gate to `GND` and `R4` holds `Q1` off (`V_GS = 0V`), keeping `+12V_SCREEN` deterministically OFF until firmware initializes `ScreenPower::begin()`.
+- **Inductive Turn-Off Clamping (`D3`):** Schottky catch diode `D3` (`1N5819-E3/54`, cathode to `+12V_SCREEN`, anode to `GND`) clamps negative inductive voltage undershoot when switching off a long display harness.
+- **Extended Standby Timeout (`ScreenPower`):** Firmware energizes `GPIO 18` (`HIGH`) at boot and cuts `+12V_SCREEN` (`LOW`) after `600000 ms` (**10 minutes** default, configurable in `ScreenPowerConfig`; `0` = always on), independent of `FrameLed`'s shorter `60 s` dim-breathing standby so brief mid-ride pauses do not reboot the display. Any activity trigger (crank cadence `rpm > 0`, rotary encoder turn, BLE connect/disconnect, BLE target resistance command, active Echelon workout streaming, Echelon `0x71` LED command, serial manual override, or active Wi-Fi OTA) immediately wakes the screen and resets the timeout.
+
+> [!CAUTION]
+> **Verify `12V` Input & Output Polarity Before First Power-Up:** Reverse-polarity protection diode `D1` resides on the standalone `ap63300_5v_breakout`, not upstream of `+12V_RAW` on the carrier PCB. Applying reversed `12V` at `J1` Pin 8 will forward-bias `Q1`'s intrinsic body diode onto `J4` Pin 1. Confirm `+12V` (`J4` Pin 1) and `GND` (`J4` Pin 2) silkscreen markings with a multimeter before connecting the bike's display.
+
+---
+
 ## PCB Layout & Noise Isolation Constraints
 
 Both `ap63300_5v_breakout.kicad_pcb` and `echelon_ex5s_controller.kicad_pcb` enforce:
 
 1. **Hot-Loop Minimization (Breakout):** `C1` (`10µF` 50V) placed within `< 2mm` of `U3` Pin 3 (`VIN`) and Pin 4 (`GND`).
-2. **Ground Plane Integrity (Both Boards):** Uninterrupted bottom-layer (`B.Cu`) solid ground pour with multiple GND stitching vias adjacent to `U3` Pin 4 and `C1`/`C2A`/`C2B`/`C10`/`C11` ground pads on the breakout.
-3. **3A Current Handling & EMI Control:** Wide copper pours/traces (`≥ 1.5mm` width on `1 oz` copper) for `VIN`, `+12V_PROT`, `SW`, `VOUT`, and `+5V_MOTOR`, while keeping the `SW` node area compact to minimize radiated EMI.
-4. **Analog & Sensor Isolation (Carrier):** `POT_WIPER` (`GPIO 2`), `ENC_A`/`ENC_B` (`GPIO 6`/`GPIO 5`), and `CADENCE` (`GPIO 4`) routed away from the regulator module socket (`J3`) and high-current `+12V_RAW`/`+5V_MOTOR` paths to prevent inductive coupling into 12-bit ADC readings and interrupt inputs.
+2. **Ground Plane Integrity (Both Boards):** Uninterrupted bottom-layer (`B.Cu`) solid ground pour with multiple GND stitching vias adjacent to `U3` Pin 4 and `C1`/`C2A`/`C2B`/`C10`/`C11` ground pads on the breakout, plus stitching vias and wide `B.Cu` ground return between `J1` Pin 9, `J4` Pin 2, `D3`, `Q2`, and `R7` on the carrier.
+3. **3A Current Handling & EMI Control:** Wide copper pours/traces (`≥ 1.5mm` width on `1 oz` copper) for `VIN`, `+12V_PROT`, `SW`, `VOUT`, `+5V_MOTOR`, and the carrier's `+12V_RAW → Q1 → +12V_SCREEN → J4` switched display path, while keeping the `SW` node area compact to minimize radiated EMI.
+4. **Analog & Sensor Isolation (Carrier):** `POT_WIPER` (`GPIO 2`), `ENC_A`/`ENC_B` (`GPIO 6`/`GPIO 5`), and `CADENCE` (`GPIO 4`) routed away from the regulator module socket (`J3`), the switched `12V` power zone (`Q1`, `Q2`, `J4`), and high-current `+12V_RAW`/`+12V_SCREEN`/`+5V_MOTOR` paths to prevent inductive coupling into 12-bit ADC readings and interrupt inputs.
 
 ---
 
@@ -117,3 +154,11 @@ Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv).
 | `JP1` | 3-Pin Fallback Bridge | PCB Solder Jumper (Open, DNP) | SolderJumper 2-Pad | Bridge Pin 3 (`+5V_MOTOR`) ↔ Pin 4 (`+5V_LOGIC`) ONLY for 3-pin regulators | 1 |
 | `C5, C6` | Local Rail Bulk Capacitors | `EEU-FK1E471` (Panasonic) | Radial TH (8×15mm) | 470µF, 25V Low-ESR (`C5` at TB6612 `VM`, `C6` at ESP32 `5V`) | 2 |
 | `C7, C8, C9` | High-Freq Decoupling Caps | `K104K15X7RF53L2` (`BC3324-ND`) | Radial TH (2.5mm LS) | 100nF, 50V, X7R (`C7` `VM`, `C8` ESP32 `5V`, `C9` `POT_WIPER` ADC) | 3 |
+| `J4` | 2-Pin Switched 12V Screen Header | Generic 1×2 2.54mm JST-Compatible Header | PinHeader 1×02 | Switched 12V display passthrough (`1=+12V_SCREEN`, `2=GND`; up to 3A) | 1 |
+| `Q1` | High-Side P-Channel MOSFET | `SI4435DDY-T1-GE3` (alt: `FDS6679AZ`) | SO-8 (8-SOIC) | -30V, -11.4A ($T_C$), $V_{GS(\max)}=\pm 20\text{ V}$, $\le 24\text{ m}\Omega$ @ -10V | 1 |
+| `Q2` | Low-Side N-Channel Gate Driver | `BSS138-7-F` (Diodes Inc.) | SOT-23-3 | 50V, 200mA, $V_{GS(\text{th})} \le 1.5\text{ V}$ (3.3V `GPIO 18` level shifter) | 1 |
+| `R4, R7` | Pull-Up / Boot-Off Pull-Down Resistors | `RC0805FR-07100KL` | 0805 | 100kΩ, 1% (`R4`: `Q1` gate pull-up; `R7`: `Q2` boot-off pull-down) | 2 |
+| `R5` | Gate Drive / Divider Resistor | `RC0805FR-0722KL` | 0805 | 22kΩ, 1% (`Q1` gate to `Q2` drain; sets $V_{GS} \approx -9.8\text{ V}$ & soft-start RC) | 1 |
+| `R6` | MCU Series Gate Resistor | `RC0805FR-071KL` | 0805 | 1kΩ, 1% (`GPIO 18` to `Q2` gate series protection/damping) | 1 |
+| `C12` | Soft-Start Capacitor | `CC0805KRX7R9BB104` | 0805 | 100nF, 50V, X7R (across `Q1` S–G; ~2–5ms inrush ramp) | 1 |
+| `D3` | Inductive Turn-Off Catch Diode | `1N5819-E3/54` (Vishay) | DO-41 (TH) | 40V, 1A Schottky (cathode to `+12V_SCREEN`, anode to `GND`) | 1 |

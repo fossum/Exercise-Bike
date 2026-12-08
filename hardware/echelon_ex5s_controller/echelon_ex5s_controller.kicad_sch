@@ -5,12 +5,13 @@
 	(uuid "828524c8-f38d-5a8c-83eb-b7da8b0d70f2")
 	(paper "A3")
 	(title_block
-		(title "Echelon EX-5s Controller - Modular 4-Pin 5V Regulator Socket & Split-Rail Carrier")
-		(date "2026-12-05")
-		(rev "4.0")
+		(title "Echelon EX-5s Controller - Modular 4-Pin 5V Regulator Socket & Switched 12V Screen Carrier")
+		(date "2026-12-06")
+		(rev "5.0")
 		(comment 1 "J3 (1x4 2.54mm): 1=+12V_RAW, 2=GND, 3=+5V_MOTOR (5V), 4=+5V_LOGIC (~4.6V isolated from breakout)")
 		(comment 2 "JP1 (open by default): bridge Pin 3 <-> Pin 4 ONLY when using a standard 3-pin 12V-to-5V regulator on Pins 1-3")
-		(comment 3 "GPIO7 (PIN_STBY) wired directly to TB6612FNG STBY; C5-C8 local bulk/HF decoupling; C9 (100nF) filters POT_WIPER")
+		(comment 3 "GPIO7 (PIN_STBY) -> TB6612FNG STBY; C5-C8 local bulk/HF decoupling; C9 (100nF) filters POT_WIPER")
+		(comment 4 "J4 (1x2 2.54mm JST-compatible): 1=+12V_SCREEN, 2=GND via Q1 (SI4435DDY) + Q2 (BSS138) soft-start switch on GPIO18 (SCREEN_PWR)")
 	)
 	(lib_symbols
 		(symbol "Connector:Conn_01x03_Pin"
@@ -806,6 +807,24 @@
 						)
 					)
 				)
+				(pin output line
+					(at 12.7 -12.7 180)
+					(length 2.54)
+					(name "GPIO18_SCRN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
 			)
 			(embedded_fonts no)
 		)
@@ -1414,6 +1433,318 @@
 						(type none)
 					)
 				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Connector:Conn_01x02_Pin"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Value" "Screen_12V_2Pin"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Footprint" "Project_Footprints:PinHeader_1x02_P2.54mm_Vertical"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(symbol "Conn_01x02_Pin_1_1"
+				(rectangle
+					(start -1.27 2.54)
+					(end 1.27 -2.54)
+					(stroke (width 0.254) (type default))
+					(fill (type background))
+				)
+				(pin passive line
+					(at -3.81 1.27 0)
+					(length 2.54)
+					(name "Pin_1" (effects (font (size 1.27 1.27))))
+					(number "1" (effects (font (size 1.27 1.27))))
+				)
+				(pin passive line
+					(at -3.81 -1.27 0)
+					(length 2.54)
+					(name "Pin_2" (effects (font (size 1.27 1.27))))
+					(number "2" (effects (font (size 1.27 1.27))))
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:R"
+			(pin_numbers (hide yes))
+			(pin_names (offset 0))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Value" "R"
+				(at 0 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Footprint" "Project_Footprints:R_0805_2012Metric"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke (width 0.254) (type default))
+					(fill (type none))
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "~" (effects (font (size 1.27 1.27))))
+					(number "1" (effects (font (size 1.27 1.27))))
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "~" (effects (font (size 1.27 1.27))))
+					(number "2" (effects (font (size 1.27 1.27))))
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:D_Schottky"
+			(pin_numbers (hide yes))
+			(pin_names (offset 1.016) (hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 2.54 1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)) (justify left))
+			)
+			(property "Value" "D_Schottky"
+				(at 2.54 -1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)) (justify left))
+			)
+			(property "Footprint" "Project_Footprints:D_DO-41_SOD81_P10.16mm_Horizontal"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(symbol "D_Schottky_0_1"
+				(polyline
+					(pts (xy -1.27 -1.27) (xy 1.27 -1.27) (xy 0 1.27) (xy -1.27 -1.27))
+					(stroke (width 0.254) (type default))
+					(fill (type none))
+				)
+				(polyline
+					(pts (xy -1.27 0.762) (xy -1.27 1.27) (xy 1.27 1.27) (xy 1.27 1.778))
+					(stroke (width 0.254) (type default))
+					(fill (type none))
+				)
+			)
+			(symbol "D_Schottky_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.54)
+					(name "K" (effects (font (size 1.27 1.27))))
+					(number "1" (effects (font (size 1.27 1.27))))
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.54)
+					(name "A" (effects (font (size 1.27 1.27))))
+					(number "2" (effects (font (size 1.27 1.27))))
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Transistor_FET:SI4435DDY"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 0 8.89 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Value" "SI4435DDY-T1-GE3"
+				(at 0 6.858 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Footprint" "Project_Footprints:SOIC-8_3.9x4.9mm_P1.27mm"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(symbol "SI4435DDY_0_1"
+				(rectangle
+					(start -5.08 6.35)
+					(end 5.08 -5.08)
+					(stroke (width 0.254) (type default))
+					(fill (type background))
+				)
+			)
+			(symbol "SI4435DDY_1_1"
+				(pin passive line (at -7.62 2.54 0) (length 2.54) (name "S" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at -7.62 0 0) (length 2.54) (name "S" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at -7.62 -2.54 0) (length 2.54) (name "S" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+				(pin input line (at 0 -7.62 90) (length 2.54) (name "G" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 7.62 -2.54 180) (length 2.54) (name "D" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 7.62 0 180) (length 2.54) (name "D" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 7.62 2.54 180) (length 2.54) (name "D" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 7.62 5.08 180) (length 2.54) (name "D" (effects (font (size 1.27 1.27)))) (number "8" (effects (font (size 1.27 1.27)))))
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Transistor_FET:BSS138"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 3.81 1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)) (justify left))
+			)
+			(property "Value" "BSS138-7-F"
+				(at 3.81 -1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)) (justify left))
+			)
+			(property "Footprint" "Project_Footprints:SOT-23"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(symbol "BSS138_0_1"
+				(circle
+					(center 0 0)
+					(radius 2.794)
+					(stroke (width 0.254) (type default))
+					(fill (type background))
+				)
+			)
+			(symbol "BSS138_1_1"
+				(pin input line (at -5.08 0 0) (length 2.54) (name "G" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 0 -5.08 90) (length 2.54) (name "S" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 0 5.08 270) (length 2.54) (name "D" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
 			)
 			(embedded_fonts no)
 		)
@@ -3584,6 +3915,9 @@
 		(pin "11"
 			(uuid "c0ea00a1-dbee-56c5-8f7c-c678450e5a02")
 		)
+		(pin "13"
+			(uuid "c6f203de-f6e7-4493-9c12-cdd1365f0509")
+		)
 		(instances
 			(project "echelon_ex5s_controller"
 				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
@@ -3678,6 +4012,939 @@
 			(project "echelon_ex5s_controller"
 				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
 					(reference "C7")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 220.98 142.24) (xy 228.6 142.24)
+		)
+		(stroke (width 0) (type default))
+		(uuid "ce330a2b-d195-4501-9403-d8d30a6b7ca9")
+	)
+	(label "SCREEN_PWR"
+		(at 221.48 142.24 0)
+		(effects
+			(font (size 1.27 1.27))
+			(justify left bottom)
+		)
+		(uuid "047ee54e-b8c3-4308-8905-ad3e2b733528")
+	)
+	(wire
+		(pts
+			(xy 284.48 88.9) (xy 294.64 88.9)
+		)
+		(stroke (width 0) (type default))
+		(uuid "63c6702d-be37-4532-aff7-d73c06fe7fc5")
+	)
+	(wire
+		(pts
+			(xy 294.64 88.9) (xy 302.26 88.9)
+		)
+		(stroke (width 0) (type default))
+		(uuid "4cf5b795-6804-4f2d-8ee1-39d7a7087026")
+	)
+	(wire
+		(pts
+			(xy 302.26 88.9) (xy 309.88 88.9)
+		)
+		(stroke (width 0) (type default))
+		(uuid "cf0625d1-db86-4838-9105-adf0b3d15ca3")
+	)
+	(wire
+		(pts
+			(xy 309.88 88.9) (xy 309.88 91.44)
+		)
+		(stroke (width 0) (type default))
+		(uuid "82ef07bf-5277-440c-9b5e-219435adb8ae")
+	)
+	(wire
+		(pts
+			(xy 309.88 91.44) (xy 309.88 93.98)
+		)
+		(stroke (width 0) (type default))
+		(uuid "9aded8a1-5cec-454f-90ea-5fbe0b6e63b5")
+	)
+	(wire
+		(pts
+			(xy 294.64 88.9) (xy 294.64 95.25)
+		)
+		(stroke (width 0) (type default))
+		(uuid "ad4af0d5-0f2b-4d99-89f0-5f331ef468e9")
+	)
+	(wire
+		(pts
+			(xy 302.26 88.9) (xy 302.26 95.25)
+		)
+		(stroke (width 0) (type default))
+		(uuid "403ab3fb-0cf7-4a95-a592-96af05dde098")
+	)
+	(junction
+		(at 294.64 88.9)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "aea4b337-804e-4140-84c1-54cd9d76be97")
+	)
+	(junction
+		(at 302.26 88.9)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "5d9219be-f9fc-4151-8ce7-96ad6bc39dba")
+	)
+	(junction
+		(at 309.88 88.9)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "c2c7c651-6223-4f73-9cfc-f6e8b54aa2d5")
+	)
+	(junction
+		(at 309.88 91.44)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "646dd70e-5b33-4607-9db1-f1601d96f504")
+	)
+	(label "+12V_RAW"
+		(at 284.48 88.9 0)
+		(effects
+			(font (size 1.27 1.27))
+			(justify left bottom)
+		)
+		(uuid "96f1e0c8-8645-4495-9e98-f5c574009ca9")
+	)
+	(wire
+		(pts
+			(xy 294.64 102.87) (xy 302.26 102.87)
+		)
+		(stroke (width 0) (type default))
+		(uuid "99a936cf-611a-46ce-8783-9b6af4840b2e")
+	)
+	(wire
+		(pts
+			(xy 302.26 102.87) (xy 317.5 102.87)
+		)
+		(stroke (width 0) (type default))
+		(uuid "3c336a5a-5a34-49a8-b466-385c7e13a2aa")
+	)
+	(wire
+		(pts
+			(xy 317.5 99.06) (xy 317.5 102.87)
+		)
+		(stroke (width 0) (type default))
+		(uuid "eb4d2931-801e-40b6-9e1f-a7804061ab8e")
+	)
+	(wire
+		(pts
+			(xy 317.5 102.87) (xy 317.5 106.68)
+		)
+		(stroke (width 0) (type default))
+		(uuid "a0d2c4cc-9d8e-485a-a32d-a5f87263cb30")
+	)
+	(junction
+		(at 302.26 102.87)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "e90f6bad-7e55-4c79-8309-2f613cfc2a21")
+	)
+	(junction
+		(at 317.5 102.87)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "67294f90-b050-4462-b309-c4dc8ee0b2f3")
+	)
+	(wire
+		(pts
+			(xy 317.5 114.3) (xy 317.5 121.92)
+		)
+		(stroke (width 0) (type default))
+		(uuid "5e11d860-05c8-479b-bf08-064fbfc3d2fc")
+	)
+	(wire
+		(pts
+			(xy 284.48 127.0) (xy 289.56 127.0)
+		)
+		(stroke (width 0) (type default))
+		(uuid "229da965-b65d-4bae-a7c7-f9eca96b8842")
+	)
+	(wire
+		(pts
+			(xy 289.56 127.0) (xy 293.37 127.0)
+		)
+		(stroke (width 0) (type default))
+		(uuid "bafedc2b-1f7e-4696-8de9-110aeccc5f89")
+	)
+	(wire
+		(pts
+			(xy 289.56 127.0) (xy 289.56 129.54)
+		)
+		(stroke (width 0) (type default))
+		(uuid "ac162f71-e05a-4d47-8494-b222bc8d489b")
+	)
+	(junction
+		(at 289.56 127.0)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4ff35c84-f6b2-4407-b93a-1f2f714a5b81")
+	)
+	(label "SCREEN_PWR"
+		(at 284.48 127.0 0)
+		(effects
+			(font (size 1.27 1.27))
+			(justify left bottom)
+		)
+		(uuid "ce09d504-08e1-44c1-948a-3147c82df81e")
+	)
+	(wire
+		(pts
+			(xy 300.99 127.0) (xy 312.42 127.0)
+		)
+		(stroke (width 0) (type default))
+		(uuid "cf8ed551-69b7-43d7-b938-f5afe04f8d89")
+	)
+	(wire
+		(pts
+			(xy 289.56 137.16) (xy 289.56 139.7)
+		)
+		(stroke (width 0) (type default))
+		(uuid "03e90183-a565-4880-bb87-72898d272db4")
+	)
+	(wire
+		(pts
+			(xy 289.56 139.7) (xy 317.5 139.7)
+		)
+		(stroke (width 0) (type default))
+		(uuid "5942e3aa-a85d-4685-831f-7c3783f50779")
+	)
+	(wire
+		(pts
+			(xy 317.5 132.08) (xy 317.5 139.7)
+		)
+		(stroke (width 0) (type default))
+		(uuid "7e9c1e3f-4196-4fc8-9e6a-e520feae89cf")
+	)
+	(label "GND"
+		(at 299.72 139.7 0)
+		(effects
+			(font (size 1.27 1.27))
+			(justify left bottom)
+		)
+		(uuid "83395a27-76ba-4861-bdaa-201924478412")
+	)
+	(wire
+		(pts
+			(xy 325.12 86.36) (xy 325.12 88.9)
+		)
+		(stroke (width 0) (type default))
+		(uuid "c25b0ea2-077f-436a-9111-cfef4936dd0d")
+	)
+	(wire
+		(pts
+			(xy 325.12 88.9) (xy 325.12 91.44)
+		)
+		(stroke (width 0) (type default))
+		(uuid "1df12db7-ea0c-43a9-bd80-eac120d172fc")
+	)
+	(wire
+		(pts
+			(xy 325.12 91.44) (xy 325.12 93.98)
+		)
+		(stroke (width 0) (type default))
+		(uuid "8939ba4c-faeb-4e61-a98e-8d44ef4ff61b")
+	)
+	(wire
+		(pts
+			(xy 325.12 88.9) (xy 342.9 88.9)
+		)
+		(stroke (width 0) (type default))
+		(uuid "ebcc6b11-a1a8-490b-92aa-1831a1d86ddb")
+	)
+	(wire
+		(pts
+			(xy 342.9 88.9) (xy 358.14 88.9)
+		)
+		(stroke (width 0) (type default))
+		(uuid "099e31eb-dfbc-4a4f-962e-ba819bbc5cc4")
+	)
+	(wire
+		(pts
+			(xy 342.9 88.9) (xy 342.9 95.25)
+		)
+		(stroke (width 0) (type default))
+		(uuid "3f224c9d-5f0c-40d7-9f3e-e544d9e28936")
+	)
+	(junction
+		(at 325.12 88.9)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "249d2c28-60e1-4525-9524-9c45875470d2")
+	)
+	(junction
+		(at 325.12 91.44)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "db701af3-c67b-4b5e-abc3-1b6f12db5bf6")
+	)
+	(junction
+		(at 342.9 88.9)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "92f4aba6-c050-4906-ab47-42ecbcc157ef")
+	)
+	(label "+12V_SCREEN"
+		(at 327.66 88.9 0)
+		(effects
+			(font (size 1.27 1.27))
+			(justify left bottom)
+		)
+		(uuid "00bbaf16-1b5a-481d-921e-289243a72485")
+	)
+	(wire
+		(pts
+			(xy 342.9 102.87) (xy 342.9 106.68)
+		)
+		(stroke (width 0) (type default))
+		(uuid "1c088f37-5a35-452f-a7ad-56b0f49f8f6d")
+	)
+	(wire
+		(pts
+			(xy 342.9 106.68) (xy 353.06 106.68)
+		)
+		(stroke (width 0) (type default))
+		(uuid "2d0a1dee-3225-437c-930f-aa0c8e1a0a1d")
+	)
+	(wire
+		(pts
+			(xy 353.06 106.68) (xy 353.06 91.44)
+		)
+		(stroke (width 0) (type default))
+		(uuid "1986bffd-0765-41c3-a1c8-f6fe3cce05ef")
+	)
+	(wire
+		(pts
+			(xy 353.06 91.44) (xy 358.14 91.44)
+		)
+		(stroke (width 0) (type default))
+		(uuid "702f42d1-27d8-4be5-8e44-13d2d716e2b6")
+	)
+	(label "GND"
+		(at 345.44 106.68 0)
+		(effects
+			(font (size 1.27 1.27))
+			(justify left bottom)
+		)
+		(uuid "571e7699-1221-479a-b7ae-fc2d8d937137")
+	)
+	(symbol
+		(lib_id "Transistor_FET:SI4435DDY")
+		(at 317.5 91.44 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "cd4f421b-1148-4fac-8753-977b60a6e877")
+		(property "Reference" "Q1"
+			(at 317.5 81.94 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "SI4435DDY-T1-GE3"
+			(at 317.5 84.24 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Project_Footprints:SOIC-8_3.9x4.9mm_P1.27mm"
+			(at 317.5 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 317.5 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "High-side 12V Screen Power P-MOSFET (-30V, 11.4A, <=24mOhm, Vgs=+-20V)"
+			(at 317.5 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "SI4435DDY-T1-GE3"
+			(at 317.5 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "1f5cdb32-984a-42e6-b492-3ebd9d604153")
+		)
+		(pin "2"
+			(uuid "39c14303-3482-4f50-9952-c8282c254c03")
+		)
+		(pin "3"
+			(uuid "11957c1c-3783-4da1-aecf-e48dfd85a62f")
+		)
+		(pin "4"
+			(uuid "5fea6829-5752-4db4-b45e-0fc117442336")
+		)
+		(pin "5"
+			(uuid "21795bb8-90cd-4ba3-9d10-f272a5f3aec1")
+		)
+		(pin "6"
+			(uuid "e71b3c4d-3f9e-42ad-bbc4-4b3c2fb936b2")
+		)
+		(pin "7"
+			(uuid "3ca3c875-b75d-4099-8e6f-0fd2e874be5a")
+		)
+		(pin "8"
+			(uuid "de1d946f-7b2b-40f0-bd36-7059bbf3ab08")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "Q1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Transistor_FET:BSS138")
+		(at 317.5 127.0 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "6a7213ad-61e9-43a8-9e63-e9e6f21faaf6")
+		(property "Reference" "Q2"
+			(at 323.0 125.5 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "BSS138-7-F"
+			(at 323.0 128.5 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Project_Footprints:SOT-23"
+			(at 317.5 127.0 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 317.5 127.0 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "Low-side Logic-Level N-MOSFET Gate Driver (50V, 200mA, Vgs(th)<=1.5V)"
+			(at 317.5 127.0 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "BSS138-7-F"
+			(at 317.5 127.0 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "624a11fe-446f-40a8-ba13-1f708b45b71b")
+		)
+		(pin "2"
+			(uuid "7c05b9f0-4698-4688-b221-55c280fa8dfe")
+		)
+		(pin "3"
+			(uuid "88436e3e-097c-499e-997d-fe4d75351ef6")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "Q2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 294.64 99.06 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "5343a80d-4446-4594-9f48-c561033afe1d")
+		(property "Reference" "R4"
+			(at 291.14 97.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "100k"
+			(at 291.14 100.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Project_Footprints:R_0805_2012Metric"
+			(at 294.64 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 294.64 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "Q1 Gate Pull-Up Resistor (100kOhm, 1%, 0805)"
+			(at 294.64 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "RC0805FR-07100KL"
+			(at 294.64 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "52f9a713-b452-488d-8520-97b8f11fcad7")
+		)
+		(pin "2"
+			(uuid "4f770ba2-febe-460b-aef1-eb8179aebe10")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "R4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 302.26 99.06 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "243b9047-5046-4f51-9629-011293098be0")
+		(property "Reference" "C12"
+			(at 306.06 97.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "100nF 50V"
+			(at 306.06 100.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Project_Footprints:C_0805_2012Metric"
+			(at 302.26 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 302.26 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "Q1 Soft-Start Capacitor (100nF, 50V, X7R, 0805; ~2-5ms inrush ramp)"
+			(at 302.26 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "CC0805KRX7R9BB104"
+			(at 302.26 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "4ebaa39b-6b5b-48fe-bd6f-59c3f0beeade")
+		)
+		(pin "2"
+			(uuid "61b6c42e-002c-41f7-8063-527bfd2d6429")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "C12")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 317.5 110.49 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "f7afbb2c-4771-49df-8a55-948ec15567c8")
+		(property "Reference" "R5"
+			(at 320.7 109.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "22k"
+			(at 320.7 111.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Project_Footprints:R_0805_2012Metric"
+			(at 317.5 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 317.5 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "Q1 Gate Drive / Divider Resistor (22kOhm, 1%, 0805; sets Vgs~-9.8V)"
+			(at 317.5 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "RC0805FR-0722KL"
+			(at 317.5 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "8fd82f66-51e4-4f00-bfef-1e1cbbe20718")
+		)
+		(pin "2"
+			(uuid "edd72c8f-bbab-4cbb-b430-b2370bc18ef7")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "R5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 297.18 127.0 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "039f1272-afa3-4d2a-a7f3-7a0f31461f39")
+		(property "Reference" "R6"
+			(at 297.18 123.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "1k"
+			(at 297.18 130.2 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Project_Footprints:R_0805_2012Metric"
+			(at 297.18 127.0 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 297.18 127.0 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "Q2 Series Gate Input Resistor (1kOhm, 1%, 0805)"
+			(at 297.18 127.0 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "RC0805FR-071KL"
+			(at 297.18 127.0 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "28eac313-61c4-4aef-9435-550605edabe5")
+		)
+		(pin "2"
+			(uuid "8d1f4473-52c3-4074-96d5-4a910c2693ae")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "R6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 289.56 133.35 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "281a2f93-a4b2-4c4e-a388-47002625be9b")
+		(property "Reference" "R7"
+			(at 286.06 132.15 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "100k"
+			(at 286.06 134.55 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Project_Footprints:R_0805_2012Metric"
+			(at 289.56 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 289.56 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "Q2 Gate Boot-Off Pull-Down Resistor (100kOhm, 1%, 0805)"
+			(at 289.56 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "RC0805FR-07100KL"
+			(at 289.56 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "094a3eaa-e872-4bd7-b284-ded3c7e302eb")
+		)
+		(pin "2"
+			(uuid "2d4aa1cd-948f-462d-84f6-079d78d8aa94")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "R7")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:D_Schottky")
+		(at 342.9 99.06 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "a638be3b-4ad9-442a-8e76-8cc1cbfe4050")
+		(property "Reference" "D3"
+			(at 338.9 97.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "1N5819-E3/54"
+			(at 338.9 100.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Project_Footprints:D_DO-41_SOD81_P10.16mm_Horizontal"
+			(at 342.9 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 342.9 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "Inductive Turn-Off Catch Schottky Diode (40V, 1A, DO-41)"
+			(at 342.9 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "1N5819-E3/54"
+			(at 342.9 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "83f3776b-e544-4ef7-b94e-cb9c7b87c8fc")
+		)
+		(pin "2"
+			(uuid "6de6d6b8-e9ee-4294-b704-0eaaa2ad4427")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "D3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:Conn_01x02_Pin")
+		(at 361.95 90.17 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "9a1ea62f-8892-40c4-aecd-495a1682ba1d")
+		(property "Reference" "J4"
+			(at 361.95 85.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "Screen_12V_2Pin"
+			(at 361.95 95.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Project_Footprints:PinHeader_1x02_P2.54mm_Vertical"
+			(at 361.95 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" ""
+			(at 361.95 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" "2-Pin 2.54mm JST-Compatible Switched 12V Screen Power Header (1=+12V_SCREEN, 2=GND)"
+			(at 361.95 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "MPN" "Generic 1x2 2.54mm JST-Compatible Header"
+			(at 361.95 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "4186104e-272b-4367-9c7b-417d2841de12")
+		)
+		(pin "2"
+			(uuid "287a0652-2e69-408c-ab6b-58be6c445af5")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "J4")
 					(unit 1)
 				)
 			)

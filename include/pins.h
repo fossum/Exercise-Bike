@@ -29,4 +29,9 @@ constexpr uint8_t CADENCE_PIN = 4; // Reed switch pulse input (active-low with p
 // see docs/frame-led.md for hardware specifications.
 constexpr int FRAME_LED_PIN = 10;
 
+// 6. Switched 12V Screen Power Output (high-side P-MOSFET via low-side N-MOSFET gate driver)
+// Note: Set to -1 to disable when unwired. Active HIGH turns Q2/Q1 ON (+12V_SCREEN on J4 Pin 1);
+// external 100k pull-down on Q2 gate keeps output OFF during MCU reset/boot.
+constexpr int SCREEN_PWR_PIN = 18;
+
 #endif // PINS_H

@@ -9,6 +9,7 @@
 #include "potentiometer.h"
 #include "motor.h"
 #include "rotary_encoder.h"
+#include "screen_power.h"
 #include "wifi_ota.h"
 
 #ifndef PIO_UNIT_TESTING
@@ -41,6 +42,12 @@ FrameLedConfig makeFrameLedConfig() {
     return cfg;
 }
 
+ScreenPowerConfig makeScreenPowerConfig() {
+    ScreenPowerConfig cfg;
+    cfg.pin = SCREEN_PWR_PIN;
+    return cfg;
+}
+
 BleServerManager bleServer("ECHEX-5s-109843");
 EchelonBLE bikeBle("ECHEX-5s-109843");
 FitnessBLE fitnessBle;
@@ -50,6 +57,7 @@ Potentiometer pot(POT_PIN, 16, 0, MIN_SAFE_ADC, MAX_SAFE_ADC, 12);
 RotaryEncoder encoder(ENC_PIN_A, ENC_PIN_B, ENC_PIN_SW, 1, 32);
 CadenceSensor cadence(CADENCE_PIN);
 FrameLed frameLed(makeFrameLedConfig());
+ScreenPower screenPower(makeScreenPowerConfig());
 
 int targetADC = MIN_SAFE_ADC;
 bool autoControlEnabled = true;
@@ -70,19 +78,30 @@ FrameLedOtaState mapOtaStateForLed(OtaSession::State state) {
     }
 }
 
-void updateFrameLed(uint32_t nowMs, bool activityDetected) {
+void notifyBikeActivity(uint32_t nowMs) {
+    frameLed.notifyActivity(nowMs);
+    screenPower.notifyActivity(nowMs);
+}
+
+void updateStatusOutputs(uint32_t nowMs, bool activityDetected) {
     uint16_t currentBleCount = bleServer.getConnectedCount();
     if (currentBleCount != prevBleConnectedCount) {
         prevBleConnectedCount = currentBleCount;
         frameLed.triggerBlePairing(nowMs);
+        screenPower.notifyActivity(nowMs);
     }
 
-    FrameLedInputs inputs;
-    inputs.otaState = mapOtaStateForLed(wifiOta.getState());
-    inputs.bleConnected = (currentBleCount > 0);
-    inputs.echelonConnected = bikeBle.isConnected();
-    inputs.activityDetected = activityDetected;
-    frameLed.update(nowMs, inputs);
+    FrameLedInputs ledInputs;
+    ledInputs.otaState = mapOtaStateForLed(wifiOta.getState());
+    ledInputs.bleConnected = (currentBleCount > 0);
+    ledInputs.echelonConnected = bikeBle.isConnected();
+    ledInputs.activityDetected = activityDetected;
+    frameLed.update(nowMs, ledInputs);
+
+    ScreenPowerInputs screenInputs;
+    screenInputs.activityDetected = activityDetected;
+    screenInputs.otaActive = wifiOta.isActive();
+    screenPower.update(nowMs, screenInputs);
 }
 
 int levelToTargetADC(int level) {
@@ -110,7 +129,9 @@ void setup() {
     motor.begin();
     encoder.begin();
     cadence.begin();
-    frameLed.begin(millis());
+    uint32_t bootMs = millis();
+    frameLed.begin(bootMs);
+    screenPower.begin(bootMs);
 
     // Sync initial encoder level to the current physical potentiometer position.
     // Set targetADC to clampedADC on boot so integer map() quantization does not
@@ -124,13 +145,15 @@ void setup() {
         if (wifiOta.isActive()) {
             return;
         }
-        frameLed.notifyActivity(millis());
+        notifyBikeActivity(millis());
         fitnessBle.onExternalResistanceOverride();
         pendingFitnessBleLevel = false;
         encoder.setLevel(newLevel); // Sync encoder state & trigger motor move in loop()
     });
     bikeBle.onLedCommand([](const uint8_t* payload, size_t payloadLen) {
-        frameLed.setEchelonOverride(payload, payloadLen, millis());
+        uint32_t nowMs = millis();
+        frameLed.setEchelonOverride(payload, payloadLen, nowMs);
+        screenPower.notifyActivity(nowMs);
     });
     bikeBle.onLedReset([]() {
         frameLed.clearEchelonOverride();
@@ -142,7 +165,7 @@ void setup() {
             fitnessBle.onExternalResistanceOverride();
             return;
         }
-        frameLed.notifyActivity(millis());
+        notifyBikeActivity(millis());
         pendingFitnessBleLevel = true;
         encoder.setLevel(newLevel); // Sync encoder state & trigger motor move in loop()
     });
@@ -162,13 +185,15 @@ void setup() {
         pendingFitnessBleLevel = false;
         syncControllerToCurrentPot();
         if (wifiOta.getLastError()[0] != '\0') {
-            frameLed.triggerOtaError(millis());
+            uint32_t nowMs = millis();
+            frameLed.triggerOtaError(nowMs);
+            screenPower.notifyActivity(nowMs);
         }
         Serial.printf("[OTA] Exited OTA mode; resynced Level: %2d / 32  |  Target ADC: %4d\n",
                       encoder.getLevel(), targetADC);
     });
     wifiOta.onOtaProgress([]() {
-        updateFrameLed(millis(), true);
+        updateStatusOutputs(millis(), true);
     });
     wifiOta.begin(bleServer);
 
@@ -239,7 +264,7 @@ void loop() {
         while (Serial.available() > 0) {
             Serial.read();
         }
-        updateFrameLed(millis(), false);
+        updateStatusOutputs(millis(), false);
         delay(10);
         return;
     }
@@ -253,7 +278,7 @@ void loop() {
         int level = encoder.getLevel();
         targetADC = levelToTargetADC(level);
         autoControlEnabled = true;
-        frameLed.notifyActivity(millis());
+        notifyBikeActivity(millis());
 
         Serial.printf("Resistance Level: %2d / 32  |  Target ADC: %4d\n", level, targetADC);
     }
@@ -265,7 +290,7 @@ void loop() {
             autoControlEnabled = false;
             fitnessBle.onExternalResistanceOverride();
             pendingFitnessBleLevel = false;
-            frameLed.notifyActivity(millis());
+            notifyBikeActivity(millis());
             motor.setModeChar(c, MOTOR_SPEED_PERCENT);
             if (c == 's') {
                 // Keep encoder level aligned with new physical stopped position without re-enabling auto mode
@@ -302,8 +327,8 @@ void loop() {
     }
 #endif
 
-    // 9. Update frame status LED pattern (OTA, BLE pairing, 0x71 override, BLE status, stand-by)
-    updateFrameLed(millis(), (cadenceSnap.rpm > 0) || bikeBle.isStreamingEnabled());
+    // 9. Update frame status LED pattern and switched 12V screen power state
+    updateStatusOutputs(millis(), (cadenceSnap.rpm > 0) || bikeBle.isStreamingEnabled());
 
     delay(10);
 }
