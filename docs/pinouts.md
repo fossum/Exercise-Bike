@@ -36,9 +36,9 @@ the pin-socket with the notches facing you.
 
 ---
 
-## Controller PCB Connectors (`J1`–`J3`)
+## Controller PCB Connectors (`J1`–`J4`)
 
-Connector pinouts for the carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_sch` / `hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb`), using vertical 2.54 mm (0.1 in) pitch headers that match the bike's 9-pin and 3-pin harnesses and the 4-pin regulator socket 1:1.
+Connector pinouts for the carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_sch` / `hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb`), using vertical 2.54 mm (0.1 in) pitch headers that match the bike's 9-pin, 3-pin, and 2-pin JST-compatible harnesses and the 4-pin regulator socket 1:1.
 
 ### `J1` — `Bike_9Pin` (`1x09`, `2.54 mm` Pitch)
 
@@ -51,7 +51,7 @@ Connector pinouts for the carrier PCB (`hardware/echelon_ex5s_controller/echelon
 | 5 | `Pin_5` | `+3V3` | `U1` `3V3` rail, `U2` `VCC` | Potentiometer excitation (`+3V3`, never `+5V`). |
 | 6 | `Pin_6` | `CADENCE` | `U1` `GPIO 4` (`CADENCE_PIN`) | Cadence reed-switch pulse input. |
 | 7 | `Pin_7` | `GND` | Common `GND` | Cadence sensor ground return. |
-| 8 | `Pin_8` | `+12V_RAW` | `J3` Pin 1 (`VIN`) | `+12V` DC power supply from bike power brick. |
+| 8 | `Pin_8` | `+12V_RAW` | `J3` Pin 1 (`VIN`), `Q1` Source | `+12V` DC power supply from bike power brick. |
 | 9 | `Pin_9` | `GND` | Common `GND` | `12V` DC power supply return ground. |
 
 ### `J2` — `Encoder_3Pin` (`1x03`, `2.54 mm` Pitch)
@@ -66,10 +66,17 @@ Connector pinouts for the carrier PCB (`hardware/echelon_ex5s_controller/echelon
 
 | Pin | Symbol Pin | PCB Net | Connected To | Description |
 | --- | --- | --- | --- | --- |
-| 1 | `Pin_1` | `+12V_RAW` | `J1` Pin 8 | `+12V` DC input to regulator module. |
+| 1 | `Pin_1` | `+12V_RAW` | `J1` Pin 8, `Q1` Source | `+12V` DC input to regulator module. |
 | 2 | `Pin_2` | `GND` | Common `GND` | Regulator ground return. |
 | 3 | `Pin_3` | `+5V_MOTOR` | `U2` `VM`, `C5`, `C7`, `JP1` Pin 1 | Main `5.0V` motor rail (Pins 1–3 fit a standard 3-pin regulator). |
 | 4 | `Pin_4` | `+5V_LOGIC` | `U1` `5V`, `C6`, `C8`, `JP1` Pin 2 | Isolated `~4.6V` MCU rail (bridge `JP1` only if using a 3-pin regulator). |
+
+### `J4` — `Screen_12V_2Pin` (`1x02`, `2.54 mm` Pitch, JST-Compatible)
+
+| Pin | Symbol Pin | PCB Net | Connected To | Description |
+| --- | --- | --- | --- | --- |
+| 1 | `Pin_1` | `+12V_SCREEN` | `Q1` Drain (Pins 5–8), `D3` Cathode | Switched `+12V` display power output (up to `3 A` continuous; soft-started via `Q1`/`C12`; OFF in standby/reset). |
+| 2 | `Pin_2` | `GND` | Common `GND` | Display ground return (solidly tied to carrier ground plane). |
 
 ---
 
@@ -93,6 +100,7 @@ For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOG
 | `GPIO 6` | `ENC_PIN_A` | Rotary Encoder | Phase A (`CLK`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `GPIO 7` | `PIN_STBY` | Resistance Motor Driver | Standby | `OUTPUT` | Drive `HIGH` (3.3V) to enable H-bridge; `LOW` (0V) to standby when idle |
 | `GPIO 10` | `FRAME_LED_PIN` | Frame Status LED | Single-Color PWM | `OUTPUT` (8-bit PWM) | External series current-limiting resistor or low-side driver required; set `-1` when unwired; see [`docs/frame-led.md`](frame-led.md) |
+| `GPIO 18` | `SCREEN_PWR_PIN` | Switched 12V Screen Output (`J4`) | High-Side Switch Enable | `OUTPUT` | Active `HIGH` enables `Q2`/`Q1` (`+12V_SCREEN` on `J4` Pin 1); `100 kΩ` pull-down keeps OFF on reset; set `-1` when unwired; see [`docs/hardware_design.md`](hardware_design.md) |
 | `GPIO 19` | `PIN_AIN2` | Resistance Motor Driver | `AIN2` | `OUTPUT` | Active `HIGH` for Reverse (decreases Pot ADC) |
 | `GPIO 20` | `PIN_AIN1` | Resistance Motor Driver | `AIN1` | `OUTPUT` | Active `HIGH` for Forward (increases Pot ADC) |
 | `GPIO 21` | `PIN_PWM` | Resistance Motor Driver | `PWM` | `OUTPUT` | 8-bit PWM speed control (currently set to 80% speed) |
@@ -161,3 +169,11 @@ For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOG
 | Signal | ESP32-C6 Pin | Configuration |
 | --- | --- | --- |
 | Single-Color Status LED | `GPIO 10` (`FRAME_LED_PIN`, or `-1` when unwired) | `OUTPUT`, 8-bit PWM (`activeHigh = true`, default `maxBrightness = 200`). Requires an external current-limiting resistor or low-side transistor driver — see [`docs/frame-led.md`](frame-led.md) for schematics, electrical specs, and status patterns. |
+
+---
+
+### 7. Switched 12V Screen Power (`ScreenPower`)
+
+| Signal | ESP32-C6 Pin | Configuration |
+| --- | --- | --- |
+| Switched `12 V` Screen Enable | `GPIO 18` (`SCREEN_PWR_PIN`, or `-1` when unwired) | `OUTPUT`, active-high (`HIGH` = `+12V_SCREEN` ON at `J4` Pin 1, `LOW` = standby OFF). Default standby timeout `600000 ms` (10 min, independent of `FrameLed`'s `60 s` timeout); driven through high-side soft-start P-MOSFET `Q1` + low-side N-MOSFET `Q2` with `100 kΩ` boot-off pull-down — see [`docs/hardware_design.md`](hardware_design.md). |

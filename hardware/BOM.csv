@@ -23,3 +23,11 @@ J1,Connectors,9-Pin Bike Header,Generic 1x9 2.54mm Header,PinHeader 1x09 (2.54mm
 J2,Connectors,3-Pin Encoder Header,Generic 1x3 2.54mm Header,PinHeader 1x03 (2.54mm),"Quadrature encoder (ENC_A, ENC_B, GND)",1,DigiKey,Main Controller
 J3,Connectors,4-Pin Regulator Socket,Generic 1x4 2.54mm Socket,PinHeader 1x04 (2.54mm),"Pluggable 4-pin breakout socket (1=VIN, 2=GND, 3=+5V_MOTOR, 4=+5V_LOGIC); Pins 1-3 accept standard 3-pin regulator",1,DigiKey,Main Controller
 JP1,Connectors,3-Pin Regulator Bridge Jumper,PCB Solder Jumper (Open, DNP),SolderJumper 2-Pad Open,"Open for 4-pin breakout; bridge Pin 3 (+5V_MOTOR) to Pin 4 (+5V_LOGIC) ONLY when using a 3-pin regulator",1,N/A,Main Controller
+J4,Switched 12V Screen Output,2-Pin Switched 12V Screen Header,Generic 1x2 2.54mm JST-Compatible Header,PinHeader 1x02 (2.54mm),"Switched 12V display passthrough (1=+12V_SCREEN, 2=GND; up to 3A continuous)",1,DigiKey,Main Controller
+Q1,Switched 12V Screen Output,High-Side P-Channel MOSFET,SI4435DDY-T1-GE3 (alt: FDS6679AZ),SO-8 (8-SOIC),"-30V, -11.4A (Tc), Vgs(max)=+-20V, <=24mOhm @ -10V (high-side +12V_SCREEN load switch)",1,DigiKey,Main Controller
+Q2,Switched 12V Screen Output,Low-Side N-Channel Gate Driver,BSS138-7-F,SOT-23-3,"50V, 200mA, Vgs(th)<=1.5V (3.3V GPIO 18 level-shifter pulling Q1 gate down)",1,DigiKey,Main Controller
+"R4, R7",Switched 12V Screen Output,Pull-Up / Boot-Off Pull-Down Resistors,RC0805FR-07100KL,0805,"100kOhm, 1% (R4: Q1 gate pull-up to +12V_RAW; R7: Q2 gate pull-down to GND for reset-off safety)",2,DigiKey,Main Controller
+R5,Switched 12V Screen Output,Gate Drive / Divider Resistor,RC0805FR-0722KL,0805,"22kOhm, 1% (Q1 gate to Q2 drain; sets Vgs~-9.8V at 12V and soft-start RC)",1,DigiKey,Main Controller
+R6,Switched 12V Screen Output,MCU Series Gate Resistor,RC0805FR-071KL,0805,"1kOhm, 1% (GPIO 18 to Q2 gate series protection/damping)",1,DigiKey,Main Controller
+C12,Switched 12V Screen Output,Soft-Start Capacitor,CC0805KRX7R9BB104,0805,"100nF, 50V, X7R (across Q1 S-G; ~2-5ms inrush-limiting ramp with R4||R5)",1,DigiKey,Main Controller
+D3,Switched 12V Screen Output,Inductive Turn-Off Catch Diode,1N5819-E3/54,DO-41 (TH),"40V, 1A Schottky (cathode to +12V_SCREEN, anode to GND; clamps harness turn-off undershoot)",1,DigiKey,Main Controller
