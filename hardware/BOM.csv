@@ -33,3 +33,5 @@ C12,Switched 12V Screen Output,Soft-Start Capacitor,CC0805KRX7R9BB104,0805,"100n
 D3,Switched 12V Screen Output,Inductive Turn-Off Catch Diode,1N5819-E3/54,DO-41 (TH),"40V, 1A Schottky (cathode to +12V_SCREEN, anode to GND; clamps harness turn-off undershoot)",1,DigiKey,Main Controller
 J5,Frame LED Drive,2-Pin Frame LED Header,Generic 1x2 2.54mm Header,PinHeader 1x02 (2.54mm),"Frame status LED (Pin 1 GND cathode, Pin 2 Anode via R8)",1,DigiKey,Main Controller
 R8,Frame LED Drive,Current-Limiting Resistor,CFR-25JB-52-100R (Generic 1/4W),Axial TH (DIN0207),"100 ohm, 1/4W, 5% series resistor from D1/GPIO 2 to J5 Pin 2",1,DigiKey,Main Controller
+BZ1,Wake Audio,Passive Piezo Buzzer,PS1240P02BT (TDK),Radial TH (12.2mm, P5.0mm),"4kHz passive piezo transducer for boot/wake chimes (+ via R9, - to GND)",1,DigiKey,Main Controller
+R9,Wake Audio,Piezo Series Resistor,RC0805FR-07100RL,0805,"100 ohm, 1% series current-limiting resistor (D6/GPIO 43 to BZ1 Pin 1)",1,DigiKey,Main Controller

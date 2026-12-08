@@ -93,7 +93,7 @@ Connector pinouts for the `70.0 mm × 55.0 mm` carrier PCB (`hardware/echelon_ex
 - **Pin-Compatible Drop-In:** `seeed_xiao_esp32c6` (Seeed Studio XIAO ESP32C6, 4 MB flash with `min_spiffs.csv`, identical physical XIAO pin positions)
 - **Breadboard Fallback:** `esp32-c6-devkitc-1` (ESP32-C6-DevKitC-1, 8 MB flash with `default_8MB.csv`)
 
-> **Pin Reservation Note:** On XIAO ESP32S3, `D6`/`GPIO 43` (UART0 TX) is left unconnected to avoid boot-log glitches; `D7`/`GPIO 44` (UART0 RX) is high-Z at reset so `R7` (`100 kΩ`) holds `Q2`/`Q1` safely OFF; `GPIO 19`/`20` (native USB) and `GPIO 21` (onboard LED) are internal to the module.
+> **Pin Reservation Note:** On XIAO ESP32S3, `D6`/`GPIO 43` (UART0 TX) drives the passive piezo buzzer (`BZ1` via `R9` `100 Ω`; may emit a faint click on cold boot); `D7`/`GPIO 44` (UART0 RX) is high-Z at reset so `R7` (`100 kΩ`) holds `Q2`/`Q1` safely OFF; `GPIO 19`/`20` (native USB) and `GPIO 21` (onboard LED) are internal to the module.
 
 For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOGIC`), switched 12V screen power stage, KiCad schematics/PCBs, and BOM, see [`docs/hardware_design.md`](hardware_design.md).
 
@@ -109,6 +109,7 @@ For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOG
 | `D3` | `GPIO 4` | `PIN_PWM` | Resistance Motor Driver | `PWMA` | `OUTPUT` | 8-bit PWM speed control (currently set to 80% speed) |
 | `D4` | `GPIO 5` | `ENC_PIN_A` | Rotary Encoder | Phase A (`CLK`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `D5` | `GPIO 6` | `ENC_PIN_B` | Rotary Encoder | Phase B (`DT`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
+| `D6` | `GPIO 43` | `BUZZER_PIN` | Wake Piezo Buzzer (`BZ1`) | Passive Piezo (`tone()`) | `OUTPUT` | Drives `BZ1` via `R9` (`100 Ω`) for boot/wake chimes; faint click on cold power-on |
 | `D7` | `GPIO 44` | `SCREEN_PWR_PIN` | Switched 12V Screen Output (`J4`) | High-Side Switch Enable | `OUTPUT` | Active `HIGH` enables `Q2`/`Q1` (`+12V_SCREEN` on `J4` Pin 1); `R7` (`100 kΩ`) pull-down keeps OFF on reset; see [`docs/hardware_design.md`](hardware_design.md) |
 | `D8` | `GPIO 7` | `PIN_AIN2` | Resistance Motor Driver | `AIN2` | `OUTPUT` | Active `HIGH` for Reverse (decreases Pot ADC) |
 | `D9` | `GPIO 8` | `PIN_AIN1` | Resistance Motor Driver | `AIN1` | `OUTPUT` | Active `HIGH` for Forward (increases Pot ADC) |

@@ -34,9 +34,13 @@ constexpr int FRAME_LED_PIN = 2;    // D1: Non-strapping LEDC PWM pin
 // Active HIGH turns Q2/Q1 ON (+12V_SCREEN on J4 Pin 1); R7 (100k) pull-down holds OFF at boot.
 constexpr int SCREEN_PWR_PIN = 44;  // D7: Non-strapping GPIO (UART0 RX, high-Z at boot)
 
+// 7. Wake Piezo Buzzer (passive piezo BZ1 via R9 100 ohm series resistor)
+// Set to -1 to disable when unwired. D6 (UART0 TX) may emit a faint click on cold power-on.
+constexpr int BUZZER_PIN = 43;      // D6: UART0 TX (last free XIAO edge GPIO)
+
 #elif defined(ARDUINO_XIAO_ESP32C6)
 // Target Board: Seeed Studio XIAO ESP32C6 (seeed_xiao_esp32c6, pin-compatible drop-in)
-// Note: D6 (GPIO 16, UART0 TX) is left unconnected to avoid boot-log glitches;
+// Note: D6 (GPIO 16, UART0 TX) is used for the wake piezo buzzer (faint click on cold boot);
 //       D7 (GPIO 17, UART0 RX) is high-Z at reset so R7 holds Q2/Q1 safely OFF;
 //       GPIO 12/13 (native USB Serial/JTAG) and GPIO 15 (onboard LED) are reserved.
 
@@ -64,6 +68,9 @@ constexpr int FRAME_LED_PIN = 1;    // D1: Non-strapping LEDC PWM pin
 // 6. Switched 12V Screen Power Output (high-side P-MOSFET Q1 via low-side N-MOSFET Q2)
 // Active HIGH turns Q2/Q1 ON (+12V_SCREEN on J4 Pin 1); R7 (100k) pull-down holds OFF at boot.
 constexpr int SCREEN_PWR_PIN = 17;  // D7: Non-strapping GPIO (UART0 RX, high-Z at boot)
+
+// 7. Wake Piezo Buzzer (passive piezo BZ1 via R9 100 ohm series resistor)
+constexpr int BUZZER_PIN = 16;      // D6: UART0 TX (last free XIAO edge GPIO)
 
 #else
 // Target Board: ESP32-C6-DevKitC-1 (esp32-c6-devkitc-1)
@@ -96,6 +103,9 @@ constexpr int FRAME_LED_PIN = 10;
 // Note: Set to -1 to disable when unwired. Active HIGH turns Q2/Q1 ON (+12V_SCREEN on J4 Pin 1);
 // external 100k pull-down on Q2 gate keeps output OFF during MCU reset/boot.
 constexpr int SCREEN_PWR_PIN = 18;
+
+// 7. Wake Piezo Buzzer (passive piezo driven via tone())
+constexpr int BUZZER_PIN = 11;
 #endif
 
 #endif // PINS_H

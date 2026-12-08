@@ -164,3 +164,5 @@ Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv).
 | `D3` | Inductive Turn-Off Catch Diode | `1N5819-E3/54` (Vishay) | DO-41 (TH) | 40V, 1A Schottky (cathode to `+12V_SCREEN`, anode to `GND`) | 1 |
 | `J5` | 2-Pin Frame LED Header | Generic 1×2 2.54mm Header | PinHeader 1×02 | Frame status LED (Pin 1 `GND`, Pin 2 Anode via `R8`) | 1 |
 | `R8` | Frame LED Series Resistor | `CFR-25JB-52-100R` (Generic 1/4W) | Axial TH (DIN0207) | `100 Ω`, 1/4W, 5% series current-limiting resistor (`D1`/`GPIO 2` → `J5` Pin 2) | 1 |
+| `BZ1` | Passive Piezo Buzzer | `PS1240P02BT` (TDK) | Radial TH (`12.2mm`, `P5.0mm`) | 4kHz passive piezo transducer for boot/wake chimes (`+` via `R9`, `-` to `GND`) | 1 |
+| `R9` | Piezo Series Resistor | `RC0805FR-07100RL` | 0805 | `100 Ω`, 1% series current-limiting resistor (`D6`/`GPIO 43` → `BZ1` Pin 1) | 1 |

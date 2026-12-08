@@ -35,11 +35,11 @@ The controller PCB SHALL provide 2.54 mm (0.1 in) pitch vertical headers matchin
 - **THEN** all motor, potentiometer, cadence, encoder, frame LED, and power signals map 1:1 to their corresponding PCB nets without crossing voltage domains
 
 ### Requirement: Seeed Studio XIAO ESP32S3 GPIO assignment
-The controller PCB SHALL route `Seeed_XIAO_ESP32S3` (`U1`) signals to match the `ARDUINO_XIAO_ESP32S3` firmware pin contract in `include/pins.h`: `D0`/`GPIO 1` (`CADENCE`), `D1`/`GPIO 2` (`FRAME_LED` via `R8` `100 Ω`), `D2`/`GPIO 3` (`POT_WIPER`), `D3`/`GPIO 4` (`PIN_PWM`), `D4`/`GPIO 5` (`ENC_A`), `D5`/`GPIO 6` (`ENC_B`), `D7`/`GPIO 44` (`SCREEN_PWR`), `D8`/`GPIO 7` (`PIN_AIN2`), `D9`/`GPIO 8` (`PIN_AIN1`), and `D10`/`GPIO 9` (`PIN_STBY`), and SHALL leave `D6`/`GPIO 43` (UART0 TX) unconnected.
+The controller PCB SHALL route `Seeed_XIAO_ESP32S3` (`U1`) signals to match the `ARDUINO_XIAO_ESP32S3` firmware pin contract in `include/pins.h`: `D0`/`GPIO 1` (`CADENCE`), `D1`/`GPIO 2` (`FRAME_LED` via `R8` `100 Ω`), `D2`/`GPIO 3` (`POT_WIPER`), `D3`/`GPIO 4` (`PIN_PWM`), `D4`/`GPIO 5` (`ENC_A`), `D5`/`GPIO 6` (`ENC_B`), `D6`/`GPIO 43` (`BUZZER` via `R9` `100 Ω` to passive piezo `BZ1`), `D7`/`GPIO 44` (`SCREEN_PWR`), `D8`/`GPIO 7` (`PIN_AIN2`), `D9`/`GPIO 8` (`PIN_AIN1`), and `D10`/`GPIO 9` (`PIN_STBY`).
 
 #### Scenario: Verifying schematic GPIO nets against firmware constants
 - **WHEN** the `U1` (`Seeed_XIAO_ESP32S3`) symbol connections in the schematic are inspected
-- **THEN** every signal net matches `include/pins.h` under `ARDUINO_XIAO_ESP32S3` (`CADENCE_PIN=1`, `FRAME_LED_PIN=2`, `POT_PIN=3`, `PIN_PWM=4`, `ENC_PIN_A=5`, `ENC_PIN_B=6`, `PIN_AIN2=7`, `PIN_AIN1=8`, `PIN_STBY=9`, `SCREEN_PWR_PIN=44`) and leaves `D6`/`GPIO 43` unconnected
+- **THEN** every signal net matches `include/pins.h` under `ARDUINO_XIAO_ESP32S3` (`CADENCE_PIN=1`, `FRAME_LED_PIN=2`, `POT_PIN=3`, `PIN_PWM=4`, `ENC_PIN_A=5`, `ENC_PIN_B=6`, `PIN_AIN2=7`, `PIN_AIN1=8`, `PIN_STBY=9`, `BUZZER_PIN=43`, `SCREEN_PWR_PIN=44`)
 
 ### Requirement: TB6612 H-bridge driver integration
 The controller PCB SHALL connect `Adafruit_TB6612` (`U2`) inputs `AIN1`, `AIN2`, `PWMA`, and `STBY` to the corresponding `Seeed_XIAO_ESP32S3` GPIO nets and drive `MOTOR_A_POS` and `MOTOR_A_NEG` on `J1` (Pins 1–2) from motor channel A outputs such that `AIN1=HIGH, AIN2=LOW` increases `POT_WIPER` voltage.
