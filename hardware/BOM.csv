@@ -17,17 +17,21 @@ TP1 (TP_EN),5V Buck Breakout,Enable Test Pad,PCB Copper Pad (DNP),TestPoint Pad 
 "TP2, TP3",5V Buck Breakout,Output Test Points,PCB Plated Through-Holes (DNP),TestPoint THT D2.0mm Drill 1.0mm,"Through-hole test points for VOUT (TP2) and VOUT_MCU (TP3)",2,N/A,Breakout Only
 "C5, C6",Carrier Decoupling & Filtering,Local Rail Bulk Capacitors,EEU-FK1E471,Radial TH (8x15mm),"470uF, 25V Low-ESR (C5 at TB6612 VM, C6 at ESP32 5V)",2,DigiKey,Main Controller
 "C7, C8, C9",Carrier Decoupling & Filtering,High-Freq Decoupling Caps,K104K15X7RF53L2 (BC3324-ND),Radial TH (2.5mm LS),"100nF, 50V, X7R (C7 VM, C8 ESP32 5V, C9 POT_WIPER ADC)",3,DigiKey,Main Controller
-U1,Controller Modules,Microcontroller Dev Board,ESP32-C6-DevKitC-1,Module,"ESP32-C6 MCU powered via +5V_LOGIC (~4.6V on 5V pin)",1,DigiKey,Main Controller
-U2,Controller Modules,Motor H-Bridge Driver,TB6612FNG,Module,"Dual H-bridge (VM on +5V_MOTOR, STBY wired to GPIO 7)",1,DigiKey,Main Controller
+U1,Controller Modules,Microcontroller Dev Board,113991114 (Seeed Studio XIAO ESP32S3),Module (21x17.8mm),"ESP32-S3 MCU (8MB Flash, 8MB PSRAM, USB-C, U.FL antenna) powered via +5V_LOGIC (~4.6V on 5V pin); pin-compatible w/ XIAO ESP32C6",1,DigiKey,Main Controller
+U2,Controller Modules,Motor H-Bridge Driver,TB6612FNG,Module,"Dual H-bridge (VM on +5V_MOTOR, STBY wired to D10/GPIO 9)",1,DigiKey,Main Controller
 J1,Connectors,9-Pin Bike Header,Generic 1x9 2.54mm Header,PinHeader 1x09 (2.54mm),"Bike harness (Pin 8 +12V_RAW, Pin 9 GND)",1,DigiKey,Main Controller
 J2,Connectors,3-Pin Encoder Header,Generic 1x3 2.54mm Header,PinHeader 1x03 (2.54mm),"Quadrature encoder (ENC_A, ENC_B, GND)",1,DigiKey,Main Controller
 J3,Connectors,4-Pin Regulator Socket,Generic 1x4 2.54mm Socket,PinHeader 1x04 (2.54mm),"Pluggable 4-pin breakout socket (1=VIN, 2=GND, 3=+5V_MOTOR, 4=+5V_LOGIC); Pins 1-3 accept standard 3-pin regulator",1,DigiKey,Main Controller
 JP1,Connectors,3-Pin Regulator Bridge Jumper,PCB Solder Jumper (Open, DNP),SolderJumper 2-Pad Open,"Open for 4-pin breakout; bridge Pin 3 (+5V_MOTOR) to Pin 4 (+5V_LOGIC) ONLY when using a 3-pin regulator",1,N/A,Main Controller
 J4,Switched 12V Screen Output,2-Pin Switched 12V Screen Header,Generic 1x2 2.54mm JST-Compatible Header,PinHeader 1x02 (2.54mm),"Switched 12V display passthrough (1=+12V_SCREEN, 2=GND; up to 3A continuous)",1,DigiKey,Main Controller
 Q1,Switched 12V Screen Output,High-Side P-Channel MOSFET,SI4435DDY-T1-GE3 (alt: FDS6679AZ),SO-8 (8-SOIC),"-30V, -11.4A (Tc), Vgs(max)=+-20V, <=24mOhm @ -10V (high-side +12V_SCREEN load switch)",1,DigiKey,Main Controller
-Q2,Switched 12V Screen Output,Low-Side N-Channel Gate Driver,BSS138-7-F,SOT-23-3,"50V, 200mA, Vgs(th)<=1.5V (3.3V GPIO 18 level-shifter pulling Q1 gate down)",1,DigiKey,Main Controller
+Q2,Switched 12V Screen Output,Low-Side N-Channel Gate Driver,BSS138-7-F,SOT-23-3,"50V, 200mA, Vgs(th)<=1.5V (3.3V D7/GPIO 44 level-shifter pulling Q1 gate down)",1,DigiKey,Main Controller
 "R4, R7",Switched 12V Screen Output,Pull-Up / Boot-Off Pull-Down Resistors,RC0805FR-07100KL,0805,"100kOhm, 1% (R4: Q1 gate pull-up to +12V_RAW; R7: Q2 gate pull-down to GND for reset-off safety)",2,DigiKey,Main Controller
 R5,Switched 12V Screen Output,Gate Drive / Divider Resistor,RC0805FR-0722KL,0805,"22kOhm, 1% (Q1 gate to Q2 drain; sets Vgs~-9.8V at 12V and soft-start RC)",1,DigiKey,Main Controller
-R6,Switched 12V Screen Output,MCU Series Gate Resistor,RC0805FR-071KL,0805,"1kOhm, 1% (GPIO 18 to Q2 gate series protection/damping)",1,DigiKey,Main Controller
+R6,Switched 12V Screen Output,MCU Series Gate Resistor,RC0805FR-071KL,0805,"1kOhm, 1% (D7/GPIO 44 to Q2 gate series protection/damping)",1,DigiKey,Main Controller
 C12,Switched 12V Screen Output,Soft-Start Capacitor,CC0805KRX7R9BB104,0805,"100nF, 50V, X7R (across Q1 S-G; ~2-5ms inrush-limiting ramp with R4||R5)",1,DigiKey,Main Controller
 D3,Switched 12V Screen Output,Inductive Turn-Off Catch Diode,1N5819-E3/54,DO-41 (TH),"40V, 1A Schottky (cathode to +12V_SCREEN, anode to GND; clamps harness turn-off undershoot)",1,DigiKey,Main Controller
+J5,Frame LED Drive,2-Pin Frame LED Header,Generic 1x2 2.54mm Header,PinHeader 1x02 (2.54mm),"Frame status LED (Pin 1 GND cathode, Pin 2 Anode via R8)",1,DigiKey,Main Controller
+R8,Frame LED Drive,Current-Limiting Resistor,CFR-25JB-52-100R (Generic 1/4W),Axial TH (DIN0207),"100 ohm, 1/4W, 5% series resistor from D1/GPIO 2 to J5 Pin 2",1,DigiKey,Main Controller
+BZ1,Wake Audio,Passive Piezo Buzzer,PS1240P02BT (TDK),Radial TH (12.2mm, P5.0mm),"4kHz passive piezo transducer for boot/wake chimes (+ via R9, - to GND)",1,DigiKey,Main Controller
+R9,Wake Audio,Piezo Series Resistor,RC0805FR-07100RL,0805,"100 ohm, 1% series current-limiting resistor (D6/GPIO 43 to BZ1 Pin 1)",1,DigiKey,Main Controller

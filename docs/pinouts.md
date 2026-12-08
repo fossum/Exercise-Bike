@@ -36,9 +36,9 @@ the pin-socket with the notches facing you.
 
 ---
 
-## Controller PCB Connectors (`J1`–`J4`)
+## Controller PCB Connectors (`J1`–`J5`)
 
-Connector pinouts for the carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_sch` / `hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb`), using vertical 2.54 mm (0.1 in) pitch headers that match the bike's 9-pin, 3-pin, and 2-pin JST-compatible harnesses and the 4-pin regulator socket 1:1.
+Connector pinouts for the `70.0 mm × 55.0 mm` carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_sch` / `hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb`), using vertical 2.54 mm (0.1 in) pitch headers that match the bike's 9-pin, 3-pin, and 2-pin JST-compatible harnesses plus the 4-pin regulator socket 1:1.
 
 ### `J1` — `Bike_9Pin` (`1x09`, `2.54 mm` Pitch)
 
@@ -47,9 +47,9 @@ Connector pinouts for the carrier PCB (`hardware/echelon_ex5s_controller/echelon
 | 1 | `Pin_1` | `MOTOR_A_POS` | `U2` Pin 7 (`AO1`) | Motor Positive (H-bridge channel A output 1). |
 | 2 | `Pin_2` | `MOTOR_A_NEG` | `U2` Pin 8 (`AO2`) | Motor Negative (H-bridge channel A output 2). |
 | 3 | `Pin_3` | `GND` | Common `GND` | Potentiometer ground return. |
-| 4 | `Pin_4` | `POT_WIPER` | `U1` `GPIO 2` (`POT_PIN`), `C9` (`100 nF`) | Potentiometer ADC wiper signal. |
+| 4 | `Pin_4` | `POT_WIPER` | `U1` `D2`/`GPIO 3` (`POT_PIN`), `C9` (`100 nF`) | Potentiometer ADC wiper signal. |
 | 5 | `Pin_5` | `+3V3` | `U1` `3V3` rail, `U2` `VCC` | Potentiometer excitation (`+3V3`, never `+5V`). |
-| 6 | `Pin_6` | `CADENCE` | `U1` `GPIO 4` (`CADENCE_PIN`) | Cadence reed-switch pulse input. |
+| 6 | `Pin_6` | `CADENCE` | `U1` `D0`/`GPIO 1` (`CADENCE_PIN`) | Cadence reed-switch pulse input. |
 | 7 | `Pin_7` | `GND` | Common `GND` | Cadence sensor ground return. |
 | 8 | `Pin_8` | `+12V_RAW` | `J3` Pin 1 (`VIN`), `Q1` Source | `+12V` DC power supply from bike power brick. |
 | 9 | `Pin_9` | `GND` | Common `GND` | `12V` DC power supply return ground. |
@@ -58,8 +58,8 @@ Connector pinouts for the carrier PCB (`hardware/echelon_ex5s_controller/echelon
 
 | Pin | Symbol Pin | PCB Net | Connected To | Description |
 | --- | --- | --- | --- | --- |
-| 1 | `Pin_1` | `ENC_A` | `U1` `GPIO 6` (`ENC_PIN_A`) | Quadrature Phase A (`CLK`). |
-| 2 | `Pin_2` | `ENC_B` | `U1` `GPIO 5` (`ENC_PIN_B`) | Quadrature Phase B (`DT`). |
+| 1 | `Pin_1` | `ENC_A` | `U1` `D4`/`GPIO 5` (`ENC_PIN_A`) | Quadrature Phase A (`CLK`). |
+| 2 | `Pin_2` | `ENC_B` | `U1` `D5`/`GPIO 6` (`ENC_PIN_B`) | Quadrature Phase B (`DT`). |
 | 3 | `Pin_3` | `GND` | Common `GND` | Encoder ground return. |
 
 ### `J3` — `Regulator_1x4` (`1x04`, `2.54 mm` Pitch)
@@ -78,32 +78,42 @@ Connector pinouts for the carrier PCB (`hardware/echelon_ex5s_controller/echelon
 | 1 | `Pin_1` | `+12V_SCREEN` | `Q1` Drain (Pins 5–8), `D3` Cathode | Switched `+12V` display power output (up to `3 A` continuous; soft-started via `Q1`/`C12`; OFF in standby/reset). |
 | 2 | `Pin_2` | `GND` | Common `GND` | Display ground return (solidly tied to carrier ground plane). |
 
+### `J5` — `Frame_LED_2Pin` (`1x02`, `2.54 mm` Pitch)
+
+| Pin | Symbol Pin | PCB Net | Connected To | Description |
+| --- | --- | --- | --- | --- |
+| 1 | `Pin_1` | `GND` | Common `GND` | Frame status LED cathode (`-`). |
+| 2 | `Pin_2` | `FRAME_LED_ANODE` | `R8` (`100 Ω`) → `U1` `D1`/`GPIO 2` (`FRAME_LED_PIN`) | Frame status LED anode (`+`) via `100 Ω` series resistor `R8`. |
+
 ---
 
 ## Target Board
 
-- **Board:** `esp32-c6-devkitc-1` (ESP32-C6-DevKitC-1)
+- **Carrier PCB Target (Default):** `seeed_xiao_esp32s3` (Seeed Studio XIAO ESP32S3, 8 MB flash + 8 MB PSRAM, `default_8MB.csv` dual-OTA partitions)
+- **Pin-Compatible Drop-In:** `seeed_xiao_esp32c6` (Seeed Studio XIAO ESP32C6, 4 MB flash with `min_spiffs.csv`, identical physical XIAO pin positions)
+- **Breadboard Fallback:** `esp32-c6-devkitc-1` (ESP32-C6-DevKitC-1, 8 MB flash with `default_8MB.csv`)
 
-> **Pin Reservation Note:** Avoid `GPIO 8` on the ESP32-C6-DevKitC-1, as it is used by the onboard RGB LED. GPIO 12 and GPIO 13: Used by the ESP32-C6's native USB Serial/JTAG interface.
+> **Pin Reservation Note:** On XIAO ESP32S3, `D6`/`GPIO 43` (UART0 TX) drives the passive piezo buzzer (`BZ1` via `R9` `100 Ω`; may emit a faint click on cold boot); `D7`/`GPIO 44` (UART0 RX) is high-Z at reset so `R7` (`100 kΩ`) holds `Q2`/`Q1` safely OFF; `GPIO 19`/`20` (native USB) and `GPIO 21` (onboard LED) are internal to the module.
 
-For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOGIC`), KiCad schematics/PCBs, and BOM, see [`docs/hardware_design.md`](hardware_design.md).
+For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOGIC`), switched 12V screen power stage, KiCad schematics/PCBs, and BOM, see [`docs/hardware_design.md`](hardware_design.md).
 
 ---
 
-## ESP32-C6 GPIO Assignment Summary
+## GPIO Assignment Summary (`Seeed Studio XIAO ESP32S3`)
 
-| GPIO | Code Constant | Device / Subsystem | Signal / Function | Mode | Notes |
-| --- | --- | --- | --- | --- | --- |
-| `GPIO 2` | `POT_PIN` | Resistance Potentiometer | Wiper (ADC1) | `INPUT` (12-bit ADC) | 3.3V max (power pot from 3V3, not 5V); safe range 400–1920 raw ADC |
-| `GPIO 4` | `CADENCE_PIN` | Cadence Sensor | Reed Switch Pulse | `INPUT_PULLUP` | Defined in `include/pins.h`; hardware interrupt (`FALLING`) to GND; 240 ms debounce, 3000 ms stop timeout, 250 RPM ceiling |
-| `GPIO 5` | `ENC_PIN_B` | Rotary Encoder | Phase B (`DT`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
-| `GPIO 6` | `ENC_PIN_A` | Rotary Encoder | Phase A (`CLK`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
-| `GPIO 7` | `PIN_STBY` | Resistance Motor Driver | Standby | `OUTPUT` | Drive `HIGH` (3.3V) to enable H-bridge; `LOW` (0V) to standby when idle |
-| `GPIO 10` | `FRAME_LED_PIN` | Frame Status LED | Single-Color PWM | `OUTPUT` (8-bit PWM) | External series current-limiting resistor or low-side driver required; set `-1` when unwired; see [`docs/frame-led.md`](frame-led.md) |
-| `GPIO 18` | `SCREEN_PWR_PIN` | Switched 12V Screen Output (`J4`) | High-Side Switch Enable | `OUTPUT` | Active `HIGH` enables `Q2`/`Q1` (`+12V_SCREEN` on `J4` Pin 1); `100 kΩ` pull-down keeps OFF on reset; set `-1` when unwired; see [`docs/hardware_design.md`](hardware_design.md) |
-| `GPIO 19` | `PIN_AIN2` | Resistance Motor Driver | `AIN2` | `OUTPUT` | Active `HIGH` for Reverse (decreases Pot ADC) |
-| `GPIO 20` | `PIN_AIN1` | Resistance Motor Driver | `AIN1` | `OUTPUT` | Active `HIGH` for Forward (increases Pot ADC) |
-| `GPIO 21` | `PIN_PWM` | Resistance Motor Driver | `PWM` | `OUTPUT` | 8-bit PWM speed control (currently set to 80% speed) |
+| XIAO Pin | GPIO | Code Constant | Device / Subsystem | Signal / Function | Mode | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `D0` | `GPIO 1` | `CADENCE_PIN` | Cadence Sensor | Reed Switch Pulse | `INPUT_PULLUP` | Hardware interrupt (`FALLING`) to GND; 240 ms debounce, 3000 ms stop timeout, 250 RPM ceiling |
+| `D1` | `GPIO 2` | `FRAME_LED_PIN` | Frame Status LED (`J5`) | Single-Color PWM | `OUTPUT` (8-bit PWM) | Drives `J5` Pin 2 via carrier `R8` (`100 Ω`); see [`docs/frame-led.md`](frame-led.md) |
+| `D2` (`A2`) | `GPIO 3` | `POT_PIN` | Resistance Potentiometer | Wiper (ADC1) | `INPUT` (12-bit ADC) | 3.3V max (power pot from 3V3, not 5V); safe range 400–1920 raw ADC |
+| `D3` | `GPIO 4` | `PIN_PWM` | Resistance Motor Driver | `PWMA` | `OUTPUT` | 8-bit PWM speed control (currently set to 80% speed) |
+| `D4` | `GPIO 5` | `ENC_PIN_A` | Rotary Encoder | Phase A (`CLK`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
+| `D5` | `GPIO 6` | `ENC_PIN_B` | Rotary Encoder | Phase B (`DT`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
+| `D6` | `GPIO 43` | `BUZZER_PIN` | Wake Piezo Buzzer (`BZ1`) | Passive Piezo (`tone()`) | `OUTPUT` | Drives `BZ1` via `R9` (`100 Ω`) for boot/wake chimes; faint click on cold power-on |
+| `D7` | `GPIO 44` | `SCREEN_PWR_PIN` | Switched 12V Screen Output (`J4`) | High-Side Switch Enable | `OUTPUT` | Active `HIGH` enables `Q2`/`Q1` (`+12V_SCREEN` on `J4` Pin 1); `R7` (`100 kΩ`) pull-down keeps OFF on reset; see [`docs/hardware_design.md`](hardware_design.md) |
+| `D8` | `GPIO 7` | `PIN_AIN2` | Resistance Motor Driver | `AIN2` | `OUTPUT` | Active `HIGH` for Reverse (decreases Pot ADC) |
+| `D9` | `GPIO 8` | `PIN_AIN1` | Resistance Motor Driver | `AIN1` | `OUTPUT` | Active `HIGH` for Forward (increases Pot ADC) |
+| `D10` | `GPIO 9` | `PIN_STBY` | Resistance Motor Driver | `STBY` | `OUTPUT` | Drive `HIGH` (3.3V) to enable H-bridge; `LOW` (0V) to standby when idle |
 
 ---
 

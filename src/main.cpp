@@ -10,6 +10,7 @@
 #include "motor.h"
 #include "rotary_encoder.h"
 #include "screen_power.h"
+#include "wake_buzzer.h"
 #include "wifi_ota.h"
 
 #ifndef PIO_UNIT_TESTING
@@ -48,6 +49,12 @@ ScreenPowerConfig makeScreenPowerConfig() {
     return cfg;
 }
 
+WakeBuzzerConfig makeWakeBuzzerConfig() {
+    WakeBuzzerConfig cfg;
+    cfg.pin = BUZZER_PIN;
+    return cfg;
+}
+
 BleServerManager bleServer("ECHEX-5s-109843");
 EchelonBLE bikeBle("ECHEX-5s-109843");
 FitnessBLE fitnessBle;
@@ -58,6 +65,7 @@ RotaryEncoder encoder(ENC_PIN_A, ENC_PIN_B, ENC_PIN_SW, 1, 32);
 CadenceSensor cadence(CADENCE_PIN);
 FrameLed frameLed(makeFrameLedConfig());
 ScreenPower screenPower(makeScreenPowerConfig());
+WakeBuzzer wakeBuzzer(makeWakeBuzzerConfig());
 
 int targetADC = MIN_SAFE_ADC;
 bool autoControlEnabled = true;
@@ -91,12 +99,19 @@ void updateStatusOutputs(uint32_t nowMs, bool activityDetected) {
         screenPower.notifyActivity(nowMs);
     }
 
+    bool wasStandby = (frameLed.getMode() == FrameLedMode::Standby);
+
     FrameLedInputs ledInputs;
     ledInputs.otaState = mapOtaStateForLed(wifiOta.getState());
     ledInputs.bleConnected = (currentBleCount > 0);
     ledInputs.echelonConnected = bikeBle.isConnected();
     ledInputs.activityDetected = activityDetected;
     frameLed.update(nowMs, ledInputs);
+
+    if (wasStandby && frameLed.getMode() != FrameLedMode::Standby) {
+        wakeBuzzer.triggerWake(nowMs);
+    }
+    wakeBuzzer.update(nowMs);
 
     ScreenPowerInputs screenInputs;
     screenInputs.activityDetected = activityDetected;
@@ -132,6 +147,7 @@ void setup() {
     uint32_t bootMs = millis();
     frameLed.begin(bootMs);
     screenPower.begin(bootMs);
+    wakeBuzzer.begin(bootMs);
 
     // Sync initial encoder level to the current physical potentiometer position.
     // Set targetADC to clampedADC on boot so integer map() quantization does not
