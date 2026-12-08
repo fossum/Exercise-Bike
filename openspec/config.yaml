@@ -11,22 +11,20 @@ schema: spec-driven
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+# proposal:
+#   - Keep proposals under 500 words
+#   - Always state what is out of scope
+  tasks:
+    - For any change touching `.kicad_pcb` files, include an end-to-end trace width verification task in the validation phase (running `powershell -ExecutionPolicy Bypass -File hardware/verify_trace_widths.ps1` alongside `kicad-cli pcb drc`, and updating the script's path table if new high-current nets or connectors are added).
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
 # This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - In the validation phase of any `.kicad_pcb` implementation, run `powershell -ExecutionPolicy Bypass -File hardware/verify_trace_widths.ps1` alongside `kicad-cli pcb drc` to verify end-to-end trace width compliance (every segment from source pad to destination pad on high-current paths meets its minimum width, e.g. `>= 1.5 mm`, with no bottlenecks or overlapping backtrack segments). Update `hardware/verify_trace_widths.ps1` whenever new high-current paths or connectors are introduced.
+# archive:
+#   guidance:
+#     - Summarize the archive outcome before finishing
