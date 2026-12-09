@@ -353,14 +353,19 @@ void loop() {
     if (encoder.hasChanged()) {
         const char* src = pendingLevelSource;
         pendingLevelSource = "Encoder";
-        if (!pendingFitnessBleLevel) {
-            fitnessBle.onExternalResistanceOverride();
-        }
-        pendingFitnessBleLevel = false;
-        if (strcmp(src, "Encoder") == 0) {
+        int level = encoder.getLevel();
+        bool isPhysicalEncoder = (strcmp(src, "Encoder") == 0);
+        if (isPhysicalEncoder) {
             motorFaultLatched = false;
         }
-        int level = encoder.getLevel();
+        if (!pendingFitnessBleLevel) {
+            if (isPhysicalEncoder) {
+                fitnessBle.onPhysicalResistanceChanged(level);
+            } else {
+                fitnessBle.onExternalResistanceOverride();
+            }
+        }
+        pendingFitnessBleLevel = false;
         targetADC = levelToTargetADC(level);
         motionController.onTargetChanged();
         autoControlEnabled = true;

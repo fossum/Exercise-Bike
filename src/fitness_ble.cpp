@@ -328,6 +328,8 @@ void FitnessSession::reset() {
     _controlMode = ControlMode::ManualLevel;
     _ergTargetPowerW = 0;
     _lastSimLevel = -1;
+    _lastBaseSimLevel = -1;
+    _simLevelOffset = 0;
     _telemetrySeeded = false;
     _lastTelemetryMs = 0;
     _lastErgUpdateMs = 0;
@@ -341,6 +343,8 @@ void FitnessSession::onClientDisconnect(uint16_t connId, uint16_t remainingClien
         _controlMode = ControlMode::ManualLevel;
         _ergTargetPowerW = 0;
         _lastSimLevel = -1;
+        _lastBaseSimLevel = -1;
+        _simLevelOffset = 0;
     }
     if (remainingClients == 0) {
         _telemetrySeeded = false;
@@ -353,6 +357,29 @@ void FitnessSession::onExternalResistanceOverride() {
         _ergTargetPowerW = 0;
     }
     _lastSimLevel = -1;
+    _lastBaseSimLevel = -1;
+    _simLevelOffset = 0;
+}
+
+void FitnessSession::onPhysicalResistanceChanged(int newLevel) {
+    if (_controlMode == ControlMode::Simulation &&
+        _lastBaseSimLevel >= FitnessProtocol::kMinResistance) {
+        int clamped = FitnessProtocol::clampResistance(newLevel);
+        _simLevelOffset = clamped - _lastBaseSimLevel;
+        _lastSimLevel = clamped;
+
+        uint8_t status[3];
+        size_t sLen = FitnessProtocol::buildFtmsStatusTargetResistance(
+            static_cast<int16_t>(clamped * 10), status);
+        sendFtmsStatus(status, sLen);
+
+        char msg[96];
+        std::snprintf(msg, sizeof(msg), "[FTMS] Virtual Shift (base=%d, gear=%+d) -> Level %d",
+                      _lastBaseSimLevel, _simLevelOffset, clamped);
+        emitLog(msg);
+        return;
+    }
+    onExternalResistanceOverride();
 }
 
 void FitnessSession::sendControlResponse(uint8_t reqOpcode, uint8_t resultCode) const {
@@ -421,6 +448,8 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             _controlMode = ControlMode::ManualLevel;
             _ergTargetPowerW = 0;
             _lastSimLevel = -1;
+            _lastBaseSimLevel = -1;
+            _simLevelOffset = 0;
             sendControlResponse(opcode, FitnessProtocol::kResSuccess);
             uint8_t status[1];
             sendFtmsStatus(status, FitnessProtocol::buildFtmsStatusSimple(FitnessProtocol::kStatusReset, status));
@@ -447,6 +476,8 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             _controlMode = ControlMode::ManualLevel;
             _ergTargetPowerW = 0;
             _lastSimLevel = -1;
+            _lastBaseSimLevel = -1;
+            _simLevelOffset = 0;
             if (_resCallback) {
                 _resCallback(clamped);
             }
@@ -485,6 +516,8 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             _controlMode = ControlMode::ErgPower;
             _ergTargetPowerW = clampedWatts;
             _lastSimLevel = -1;
+            _lastBaseSimLevel = -1;
+            _simLevelOffset = 0;
             _lastErgUpdateMs = nowMs;
 
             int solvedLevel = _estimator.solveErgLevel(clampedWatts, currentCadenceRpm, currentResistance);
@@ -531,6 +564,8 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             _controlMode = ControlMode::ManualLevel;
             _ergTargetPowerW = 0;
             _lastSimLevel = -1;
+            _lastBaseSimLevel = -1;
+            _simLevelOffset = 0;
             sendControlResponse(opcode, FitnessProtocol::kResSuccess);
             uint8_t status[1];
             sendFtmsStatus(status, FitnessProtocol::buildFtmsStatusSimple(
@@ -552,13 +587,15 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             uint8_t crr = data[5];
             uint8_t cw = data[6];
 
-            int mappedLevel = _estimator.mapSimulationToLevel(windSpeed, grade, crr, cw);
-            bool shouldNotifyLevel = (_controlMode != ControlMode::Simulation) || (mappedLevel != _lastSimLevel);
+            int baseLevel = _estimator.mapSimulationToLevel(windSpeed, grade, crr, cw);
+            int effectiveLevel = FitnessProtocol::clampResistance(baseLevel + _simLevelOffset);
+            bool shouldNotifyLevel = (_controlMode != ControlMode::Simulation) || (effectiveLevel != _lastSimLevel);
             _controlMode = ControlMode::Simulation;
             _ergTargetPowerW = 0;
-            _lastSimLevel = mappedLevel;
+            _lastBaseSimLevel = baseLevel;
+            _lastSimLevel = effectiveLevel;
             if (shouldNotifyLevel && _resCallback) {
-                _resCallback(mappedLevel);
+                _resCallback(effectiveLevel);
             }
 
             sendControlResponse(opcode, FitnessProtocol::kResSuccess);
@@ -567,9 +604,15 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
                 FitnessProtocol::kStatusSimParamsChanged, status));
 
             if (shouldNotifyLevel) {
-                char msg[112];
-                std::snprintf(msg, sizeof(msg), "[FTMS] Indoor Bike Sim (grade=%.2f%%) -> Level %d",
-                              static_cast<double>(grade) * 0.01, mappedLevel);
+                char msg[128];
+                if (_simLevelOffset != 0) {
+                    std::snprintf(msg, sizeof(msg),
+                                  "[FTMS] Indoor Bike Sim (grade=%.2f%%, base=%d, gear=%+d) -> Level %d",
+                                  static_cast<double>(grade) * 0.01, baseLevel, _simLevelOffset, effectiveLevel);
+                } else {
+                    std::snprintf(msg, sizeof(msg), "[FTMS] Indoor Bike Sim (grade=%.2f%%) -> Level %d",
+                                  static_cast<double>(grade) * 0.01, effectiveLevel);
+                }
                 emitLog(msg);
             }
             break;
@@ -1120,6 +1163,10 @@ void FitnessBLE::onExternalResistanceOverride() {
     _session.onExternalResistanceOverride();
 }
 
+void FitnessBLE::onPhysicalResistanceChanged(int newLevel) {
+    _session.onPhysicalResistanceChanged(newLevel);
+}
+
 void FitnessBLE::onTargetResistanceChanged(ResistanceCallback cb) {
     _session.onTargetResistanceChanged(cb);
 }
@@ -1146,6 +1193,7 @@ void FitnessBLE::update(int currentResistance, const CadenceSensor::Snapshot& ca
     (void)cadenceSnap;
 }
 void FitnessBLE::onExternalResistanceOverride() { _session.onExternalResistanceOverride(); }
+void FitnessBLE::onPhysicalResistanceChanged(int newLevel) { _session.onPhysicalResistanceChanged(newLevel); }
 void FitnessBLE::onTargetResistanceChanged(ResistanceCallback cb) { _session.onTargetResistanceChanged(cb); }
 bool FitnessBLE::isConnected() const { return false; }
 
