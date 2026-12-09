@@ -1,0 +1,17 @@
+Manufacturer Part Number,Quantity,Customer Reference,Description
+EEU-FK1E471,2,"C5, C6",Aluminum Electrolytic Capacitor 470uF 25V Radial
+K104K15X7RF53L2,3,"C7, C8, C9",MLCC Capacitor 100nF 50V X7R Radial TH
+113991114,1,U1,Seeed Studio XIAO ESP32S3 Dev Board
+2448,1,U2,Adafruit TB6612FNG Dual H-Bridge Motor Driver Breakout
+PRPC040SAAN-RC,1,"J1, J2, J4, J5",Breakaway Male Pin Header 1x40 2.54mm (cut to 1x9 + 1x3 + 2x 1x2)
+PPTC041LFBN-RC,1,J3,Female Header Socket 1x4 2.54mm (5V Buck Breakout Socket)
+SI4435DDY-T1-GE3,1,Q1,High-Side P-Channel MOSFET -30V SO-8
+BSS138LT1G,1,Q2,Low-Side N-Channel MOSFET 50V 200mA SOT-23-3 (onsemi)
+CRCW0805100KFKEA,2,"R4, R7",Thick Film Resistor 100kOhm 1% 0805
+RC0805FR-0722KL,1,R5,Thick Film Resistor 22kOhm 1% 0805
+RC0805FR-071KL,1,R6,Thick Film Resistor 1kOhm 1% 0805
+CC0805KRX7R9BB104,1,C12,MLCC Capacitor 100nF 50V X7R 0805
+1N5819-E3/54,1,D3,Schottky Diode 40V 1A DO-41
+CFR-25JB-52-100R,1,R8,Carbon Film Resistor 100 Ohm 1/4W 5% Axial
+PS1240P02BT,1,BZ1,Passive Piezo Buzzer 4kHz Radial TH (TDK)
+CRCW0805100RFKEA,1,R9,Thick Film Resistor 100 Ohm 1% 0805
