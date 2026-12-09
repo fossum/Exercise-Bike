@@ -13,7 +13,7 @@
 ## 3. Verification
 
 - [x] 3.1 Run the full native unit test suite (`pio test -e native`) and full ESP32-C6 firmware build (`pio run -e esp32-c6-devkitc-1`) after all edits and confirm 0 failures and 0 errors.
-- [ ] 3.2 Flash firmware to the ESP32-C6 bike controller and verify via `115200`-baud serial monitor during encoder, FTMS Simulation, and FTMS ERG changes that the motor accelerates smoothly, decelerates cleanly into target, and settles without `s -> r` / `r -> s` chattering or `[SAFETY]` false-trips.
+- [x] 3.2 Flash firmware to the ESP32-C6 bike controller and verify via `115200`-baud serial monitor during encoder, FTMS Simulation, and FTMS ERG changes that the motor accelerates smoothly, decelerates cleanly into target, and settles without `s -> r` / `r -> s` chattering or `[SAFETY]` false-trips.
 
 ## Workflow follow-up
 
