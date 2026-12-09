@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #endif
 #include <cstring>
+#include <string>
 #include <vector>
 #include <unity.h>
 
@@ -32,6 +33,7 @@ struct SessionHarness {
     std::vector<std::vector<uint8_t>> indoorBike;
     std::vector<std::vector<uint8_t>> cps;
     std::vector<std::vector<uint8_t>> csc;
+    std::vector<std::string> logs;
     int lastLevel = -1;
     int levelCallbacks = 0;
 
@@ -51,6 +53,9 @@ struct SessionHarness {
         };
         t.notifyCscMeasurement = [this](const uint8_t* d, size_t n) {
             csc.emplace_back(d, d + n);
+        };
+        t.logLine = [this](const char* msg) {
+            logs.emplace_back(msg);
         };
         session.setTransports(t);
         session.onTargetResistanceChanged([this](int lvl) {
@@ -338,6 +343,54 @@ void test_fitness_subscription_gating_and_queue_bounds(void) {
     TEST_ASSERT_EQUAL_UINT(1, out.len);
 }
 
+void test_ftms_simulation_deduplicates_unchanged_level(void) {
+    SessionHarness h;
+    uint8_t reqCtrl[1] = {FitnessProtocol::kOpRequestControl};
+    h.session.handleControlPointWrite(reqCtrl, sizeof(reqCtrl), 1, 100, 9, 0);
+    h.cpResponses.clear();
+    h.ftmsStatus.clear();
+    h.logs.clear();
+
+    // Grade +0.19% (19) and +0.18% (18) both map to Level 9
+    uint8_t simGrade19[7] = {FitnessProtocol::kOpSetIndoorBikeSim, 0x00, 0x00, 19, 0x00, 40, 51};
+    uint8_t simGrade18[7] = {FitnessProtocol::kOpSetIndoorBikeSim, 0x00, 0x00, 18, 0x00, 40, 51};
+    // Grade +6.00% (600 = 0x0258 LE) maps to a higher level
+    uint8_t simGrade600[7] = {FitnessProtocol::kOpSetIndoorBikeSim, 0x00, 0x00, 0x58, 0x02, 40, 51};
+
+    h.session.handleControlPointWrite(simGrade19, sizeof(simGrade19), 1, 200, 9, 80);
+    TEST_ASSERT_EQUAL_INT(1, h.levelCallbacks);
+    TEST_ASSERT_EQUAL_UINT(1, h.logs.size());
+    TEST_ASSERT_EQUAL_UINT(1, h.cpResponses.size());
+    TEST_ASSERT_EQUAL_HEX8(FitnessProtocol::kResSuccess, h.cpResponses.back()[2]);
+    TEST_ASSERT_EQUAL_UINT(1, h.ftmsStatus.size());
+    TEST_ASSERT_EQUAL_HEX8(FitnessProtocol::kStatusSimParamsChanged, h.ftmsStatus.back()[0]);
+    int firstSimLevel = h.lastLevel;
+
+    // Repeated sim frame with same mapped level: sends BLE ack + status, skips callback & log
+    h.session.handleControlPointWrite(simGrade18, sizeof(simGrade18), 1, 300, firstSimLevel, 80);
+    TEST_ASSERT_EQUAL_INT(1, h.levelCallbacks);
+    TEST_ASSERT_EQUAL_UINT(1, h.logs.size());
+    TEST_ASSERT_EQUAL_UINT(2, h.cpResponses.size());
+    TEST_ASSERT_EQUAL_HEX8(FitnessProtocol::kResSuccess, h.cpResponses.back()[2]);
+    TEST_ASSERT_EQUAL_UINT(2, h.ftmsStatus.size());
+    TEST_ASSERT_EQUAL_HEX8(FitnessProtocol::kStatusSimParamsChanged, h.ftmsStatus.back()[0]);
+
+    // Sim frame that changes level invokes callback and logs again
+    h.session.handleControlPointWrite(simGrade600, sizeof(simGrade600), 1, 400, firstSimLevel, 80);
+    TEST_ASSERT_EQUAL_INT(2, h.levelCallbacks);
+    TEST_ASSERT_GREATER_THAN_INT(firstSimLevel, h.lastLevel);
+    TEST_ASSERT_EQUAL_UINT(2, h.logs.size());
+
+    // After external override (e.g. physical knob), re-entering Simulation invokes callback even for same level
+    h.session.onExternalResistanceOverride();
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(FitnessSession::ControlMode::ManualLevel),
+                          static_cast<int>(h.session.getControlMode()));
+    h.session.handleControlPointWrite(simGrade18, sizeof(simGrade18), 1, 500, firstSimLevel, 80);
+    TEST_ASSERT_EQUAL_INT(3, h.levelCallbacks);
+    TEST_ASSERT_EQUAL_INT(firstSimLevel, h.lastLevel);
+    TEST_ASSERT_EQUAL_UINT(3, h.logs.size());
+}
+
 int runUnityTests(void) {
     UNITY_BEGIN();
     RUN_TEST(test_ble_adv_builder_pdu_budgets_and_uuids);
@@ -345,6 +398,7 @@ int runUnityTests(void) {
     RUN_TEST(test_fitness_protocol_encoders_and_crank_event_time);
     RUN_TEST(test_fitness_control_point_modes_and_error_handling);
     RUN_TEST(test_fitness_subscription_gating_and_queue_bounds);
+    RUN_TEST(test_ftms_simulation_deduplicates_unchanged_level);
     return UNITY_END();
 }
 

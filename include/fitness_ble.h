@@ -211,6 +211,7 @@ private:
     int32_t _controlOwnerConnId = -1;
     ControlMode _controlMode = ControlMode::ManualLevel;
     uint16_t _ergTargetPowerW = 0;
+    int _lastSimLevel = -1;
 
     bool _telemetrySeeded = false;
     uint32_t _lastTelemetryMs = 0;
