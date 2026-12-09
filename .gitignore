@@ -5,3 +5,7 @@
 .vscode/ipch
 platformio_override.ini
 kicad/
+
+logs/
+
+**/__pycache__/
