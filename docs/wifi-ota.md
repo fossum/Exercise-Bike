@@ -128,3 +128,35 @@ Build the default (`OTA_ENABLED=0`) firmware without credentials:
 ```bash
 pio run -e esp32-c6-devkitc-1
 ```
+
+---
+
+## Standalone Firmware Upload Script (`scripts/upload_firmware.py`)
+
+Use [`scripts/upload_firmware.py`](../scripts/upload_firmware.py) to upload an already-compiled `.bin` file (defaulting to `.pio/build/esp32-c6-devkitc-1/firmware.bin`, or any positional path) without re-running PlatformIO's build pipeline:
+
+```bash
+# Optional: install bleak once for automatic BLE OTA triggering
+pip install -r scripts/requirements-upload.txt
+
+# Wi-Fi OTA: scan & trigger BLE OTA on ECHEX-5s-109843, wait for READY, then run espota.py
+python3 scripts/upload_firmware.py
+
+# Wi-Fi OTA when the bike is already in READY mode (no bleak required)
+python3 scripts/upload_firmware.py --skip-ble --host exercise-bike.local --port 3232
+
+# Upload an arbitrary .bin over USB serial (app-only at 0x10000, or --full-flash for bootloader/partitions)
+python3 scripts/upload_firmware.py path/to/firmware.bin --method usb
+python3 scripts/upload_firmware.py --method usb --full-flash --serial-port /dev/ttyACM0
+
+# Inspect resolved firmware path, target, and exact command without BLE or flashing
+python3 scripts/upload_firmware.py --dry-run
+```
+
+Run `python3 scripts/upload_firmware.py --help` for all options (`--env`, `--ble-name`, `--ble-address`, `--ble-timeout`, `--baud`, `--espota`, `--esptool`).
+
+Run the Python script unit tests with:
+
+```bash
+python3 -m unittest discover -s test -p "test_*.py" -v
+```
