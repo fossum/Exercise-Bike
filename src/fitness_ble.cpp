@@ -921,7 +921,9 @@ FitnessBLE::FitnessBLE(const PowerCurveConfig& config)
         for (size_t i = 0; i < subCount; i++) {
             os_mbuf* om = ble_hs_mbuf_from_flat(data, len);
             if (om == nullptr) {
-                Serial.println("[FTMS WARN] Out of mbufs for Control Point indicate");
+                if (serialLogMenu().shouldLog(LogCategory::Ble)) {
+                    Serial.println("[FTMS WARN] Out of mbufs for Control Point indicate");
+                }
                 continue;
             }
             int rc = 0;
@@ -930,7 +932,7 @@ FitnessBLE::FitnessBLE(const PowerCurveConfig& config)
             } else {
                 rc = ble_gatts_notify_custom(subs[i].connId, attrHandle, om);
             }
-            if (rc != 0) {
+            if (rc != 0 && serialLogMenu().shouldLog(LogCategory::Ble)) {
                 Serial.printf("[FTMS WARN] Control Point indicate failed (conn=%u, rc=%d)\n",
                               static_cast<unsigned>(subs[i].connId), rc);
             }
