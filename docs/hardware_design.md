@@ -120,15 +120,18 @@ Both `ap63300_5v_breakout.kicad_pcb` and `echelon_ex5s_controller.kicad_pcb` enf
 
 ## Bill of Materials (DigiKey Sourcing)
 
-Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv).
+Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv) · DigiKey myLists: [Main Controller Carrier](https://www.digikey.com/en/mylists/list/6MIOJFR73R) | [5V Buck Breakout](https://www.digikey.com/en/mylists/list/4CV9VS3PEO).
 
 ### Standalone 4-Pin 5V Buck Breakout (`hardware/ap63300_breakout/`)
 
+- **DigiKey myList:** <https://www.digikey.com/en/mylists/list/4CV9VS3PEO>
+- **DigiKey Upload CSV:** [`hardware/ap63300_breakout/BOM_digikey.csv`](../hardware/ap63300_breakout/BOM_digikey.csv)
+
 | RefDes | Component | MPN | Package | Specs / Role | Qty |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| `U3` | Synchronous Buck IC | `AP63300QWU-7` | TSOT-23-6 | 3.8V–32V In, 5.0V Out, 3A Max, 500kHz, PFM/PWM | 1 |
+| `U3` | Synchronous Buck IC | `AP63301QWU-7` | TSOT-23-6 | 3.8V–32V In, 5.0V Out, 3A Max, 500kHz, FPWM | 1 |
 | `L1` | Shielded Power Inductor | `SRR1260-6R8Y` (alt: `SPM6545VT-6R8M-D`) | SMD | 6.8µH, 6.3A Isat, 18mΩ DCR | 1 |
-| `C1` | Input Bulk Capacitor | `1210B106M500CT` | 1210 | 10µF, 50V, X7R (derated for full 32V reuse) | 1 |
+| `C1` | Input Bulk Capacitor | `CC1210KKX7R9BB106` | 1210 | 10µF, 50V, X7R (derated for full 32V reuse) | 1 |
 | `C2A, C2B` | Output Bulk Capacitors | `GRM319R61C226ME15D` | 1206 | 22µF, 16V, X5R (parallel = 44µF nominal on `VOUT`) | 2 |
 | `C3` | Bootstrap Capacitor | Generic MLCC (Yageo/KEMET) | 0805 | 100nF (0.1µF), 50V, X7R (`BST` to `SW`) | 1 |
 | `C4` | Feedforward Capacitor | `C0805C470J5GACTU` | 0805 | 47pF, 50V, C0G/NP0 (parallel with `R1`) | 1 |
@@ -144,6 +147,9 @@ Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv).
 
 ### Main Controller Carrier (`hardware/echelon_ex5s_controller/`)
 
+- **DigiKey myList:** <https://www.digikey.com/en/mylists/list/6MIOJFR73R>
+- **DigiKey Upload CSV:** [`hardware/echelon_ex5s_controller/BOM_digikey.csv`](../hardware/echelon_ex5s_controller/BOM_digikey.csv)
+
 | RefDes | Component | MPN | Package | Specs / Role | Qty |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | `U1` | Microcontroller Dev Board | `113991114` (`Seeed Studio XIAO ESP32S3`) | Module (`21×17.8mm`) | ESP32-S3 MCU (8MB Flash, 8MB PSRAM, USB-C, U.FL antenna) powered via `+5V_LOGIC` (`~4.6V` on `5V` pin) | 1 |
@@ -156,8 +162,8 @@ Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv).
 | `C7, C8, C9` | High-Freq Decoupling Caps | `K104K15X7RF53L2` (`BC3324-ND`) | Radial TH (2.5mm LS) | 100nF, 50V, X7R (`C7` `VM`, `C8` ESP32 `5V`, `C9` `POT_WIPER` ADC) | 3 |
 | `J4` | 2-Pin Switched 12V Screen Header | Generic 1×2 2.54mm JST-Compatible Header | PinHeader 1×02 | Switched 12V display passthrough (`1=+12V_SCREEN`, `2=GND`; up to 3A) | 1 |
 | `Q1` | High-Side P-Channel MOSFET | `SI4435DDY-T1-GE3` (alt: `FDS6679AZ`) | SO-8 (8-SOIC) | -30V, -11.4A ($T_C$), $V_{GS(\max)}=\pm 20\text{ V}$, $\le 24\text{ m}\Omega$ @ -10V | 1 |
-| `Q2` | Low-Side N-Channel Gate Driver | `BSS138-7-F` (Diodes Inc.) | SOT-23-3 | 50V, 200mA, $V_{GS(\text{th})} \le 1.5\text{ V}$ (3.3V `D7`/`GPIO 44` level shifter) | 1 |
-| `R4, R7` | Pull-Up / Boot-Off Pull-Down Resistors | `RC0805FR-07100KL` | 0805 | 100kΩ, 1% (`R4`: `Q1` gate pull-up; `R7`: `Q2` boot-off pull-down) | 2 |
+| `Q2` | Low-Side N-Channel Gate Driver | `BSS138LT1G` (onsemi) | SOT-23-3 | 50V, 200mA, $V_{GS(\text{th})} \le 1.5\text{ V}$ (3.3V `D7`/`GPIO 44` level shifter) | 1 |
+| `R4, R7` | Pull-Up / Boot-Off Pull-Down Resistors | `CRCW0805100KFKEA` | 0805 | 100kΩ, 1% (`R4`: `Q1` gate pull-up; `R7`: `Q2` boot-off pull-down) | 2 |
 | `R5` | Gate Drive / Divider Resistor | `RC0805FR-0722KL` | 0805 | 22kΩ, 1% (`Q1` gate to `Q2` drain; sets $V_{GS} \approx -9.8\text{ V}$ & soft-start RC) | 1 |
 | `R6` | MCU Series Gate Resistor | `RC0805FR-071KL` | 0805 | 1kΩ, 1% (`D7`/`GPIO 44` to `Q2` gate series protection/damping) | 1 |
 | `C12` | Soft-Start Capacitor | `CC0805KRX7R9BB104` | 0805 | 100nF, 50V, X7R (across `Q1` S–G; ~2–5ms inrush ramp) | 1 |
@@ -165,4 +171,4 @@ Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv).
 | `J5` | 2-Pin Frame LED Header | Generic 1×2 2.54mm Header | PinHeader 1×02 | Frame status LED (Pin 1 `GND`, Pin 2 Anode via `R8`) | 1 |
 | `R8` | Frame LED Series Resistor | `CFR-25JB-52-100R` (Generic 1/4W) | Axial TH (DIN0207) | `100 Ω`, 1/4W, 5% series current-limiting resistor (`D1`/`GPIO 2` → `J5` Pin 2) | 1 |
 | `BZ1` | Passive Piezo Buzzer | `PS1240P02BT` (TDK) | Radial TH (`12.2mm`, `P5.0mm`) | 4kHz passive piezo transducer for boot/wake chimes (`+` via `R9`, `-` to `GND`) | 1 |
-| `R9` | Piezo Series Resistor | `RC0805FR-07100RL` | 0805 | `100 Ω`, 1% series current-limiting resistor (`D6`/`GPIO 43` → `BZ1` Pin 1) | 1 |
+| `R9` | Piezo Series Resistor | `CRCW0805100RFKEA` | 0805 | `100 Ω`, 1% series current-limiting resistor (`D6`/`GPIO 43` → `BZ1` Pin 1) | 1 |
