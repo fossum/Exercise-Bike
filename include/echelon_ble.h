@@ -121,12 +121,19 @@ public:
     bool isStreamingEnabled() const { return _streamingEnabled; }
     int getLastSentResistance() const { return _lastSentResistance; }
 
+    void setBleLoggingEnabled(bool enabled) { _bleLoggingEnabled = enabled; }
+    bool isBleLoggingEnabled() const { return _bleLoggingEnabled; }
+    void setPollLoggingEnabled(bool enabled) { _pollLoggingEnabled = enabled; }
+    bool isPollLoggingEnabled() const { return _pollLoggingEnabled; }
+
 private:
     uint8_t _controlState = EchelonProtocol::kControlStop;
     bool _streamingEnabled = false;
     bool _baselineSeeded = false;
     bool _pendingResistanceNotify = false;
     int _lastSentResistance = -1;
+    bool _bleLoggingEnabled = (ENABLE_BLE_PACKET_LOGS != 0);
+    bool _pollLoggingEnabled = (ENABLE_BLE_POLL_LOGS != 0);
 
     uint32_t _lastTelemetryMs = 0;
     uint32_t _segmentStartMs = 0;
