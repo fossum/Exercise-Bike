@@ -16,11 +16,47 @@
 ;   `[env:seeed_xiao_esp32s3]`, `[env:seeed_xiao_esp32c6]`) are automatically
 ;   inherited by its corresponding `-ota` environment.
 
-; Optional: override the default build environment locally (e.g., when developing
-; on an ESP32-C6-DevKitC-1 while waiting for the Seeed XIAO carrier PCB):
+; Optional: override the default build environment locally (default in
+; platformio.ini is `seeed_xiao_esp32s3`; uncomment below for ESP32-C6 DevKitC-1):
 ; [platformio]
 ; default_envs = esp32-c6-devkitc-1
 
+; ------------------------------------------------------------------------------
+; Board 1: Seeed Studio XIAO ESP32S3 (Carrier PCB default)
+; ------------------------------------------------------------------------------
+[env:seeed_xiao_esp32s3]
+build_flags =
+    -DOTA_WIFI_SSID=\"YourWiFiSSID\"
+    -DOTA_WIFI_PASSWORD=\"YourWiFiPassword\"
+    ; Optional OTA overrides (shown with their defaults):
+    ; -DOTA_HOSTNAME=\"exercise-bike\"
+    ; -DOTA_PORT=3232
+    ; -DOTA_TIMEOUT_MS=300000
+    ; -DOTA_WIFI_CONNECT_TIMEOUT_MS=30000
+    ;
+    ; Pin overrides (shown with XIAO ESP32S3 defaults from include/pins.h;
+    ; set optional pins to -1 when unwired):
+    ; -DPOT_PIN=3            ; D2 / A2 (ADC1_CH2)
+    ; -DPIN_AIN1=8           ; D9 (H-bridge forward)
+    ; -DPIN_AIN2=7           ; D8 (H-bridge reverse)
+    ; -DPIN_PWM=4            ; D3 (H-bridge PWM; -1 to disable)
+    ; -DPIN_STBY=9           ; D10 (H-bridge standby; -1 to disable)
+    ; -DENC_PIN_A=5          ; D4 (Rotary encoder Phase A)
+    ; -DENC_PIN_B=6          ; D5 (Rotary encoder Phase B)
+    ; -DENC_PIN_SW=-1        ; Rotary encoder push button (-1 = unwired)
+    ; -DCADENCE_PIN=1        ; D0 (Cadence reed switch)
+    ; -DFRAME_LED_PIN=2      ; D1 (Frame status LED; -1 to disable)
+    ; -DSCREEN_PWR_PIN=44    ; D7 (Switched 12V screen power; -1 to disable)
+    ; -DBUZZER_PIN=43        ; D6 (Wake piezo buzzer; -1 to disable)
+
+[env:seeed_xiao_esp32s3-ota]
+; Override if you changed `OTA_HOSTNAME`, `OTA_PORT`, or prefer a static IP:
+; upload_port = exercise-bike.local
+; upload_flags = --port=3232
+
+; ------------------------------------------------------------------------------
+; Board 2: ESP32-C6-DevKitC-1 (Breadboard / Dev Board)
+; ------------------------------------------------------------------------------
 [env:esp32-c6-devkitc-1]
 build_flags =
     -DOTA_WIFI_SSID=\"YourWiFiSSID\"
@@ -31,31 +67,23 @@ build_flags =
     ; -DOTA_TIMEOUT_MS=300000
     ; -DOTA_WIFI_CONNECT_TIMEOUT_MS=30000
     ;
-    ; Optional pin overrides (see include/pins.h for board defaults):
-    ; Disable unwired optional peripherals on a breadboard/dev board:
-    ; -DFRAME_LED_PIN=-1
-    ; -DSCREEN_PWR_PIN=-1
-    ; -DBUZZER_PIN=-1
-    ; -DENC_PIN_SW=-1
-    ; Or remap individual GPIOs for custom wiring:
-    ; -DPOT_PIN=2
-    ; -DCADENCE_PIN=4
-    ; -DPIN_AIN1=20
-    ; -DPIN_AIN2=19
-    ; -DPIN_PWM=21
-    ; -DPIN_STBY=7
-    ; -DENC_PIN_A=6
-    ; -DENC_PIN_B=5
+    ; Pin overrides (shown with ESP32-C6-DevKitC-1 defaults from include/pins.h;
+    ; set optional pins to -1 when unwired on a dev board):
+    ; -DPOT_PIN=2            ; Potentiometer wiper (ADC1)
+    ; -DPIN_AIN1=20          ; H-bridge forward
+    ; -DPIN_AIN2=19          ; H-bridge reverse
+    ; -DPIN_PWM=21           ; H-bridge PWM (-1 to disable)
+    ; -DPIN_STBY=7           ; H-bridge standby (-1 to disable)
+    ; -DENC_PIN_A=6          ; Rotary encoder Phase A
+    ; -DENC_PIN_B=5          ; Rotary encoder Phase B
+    ; -DENC_PIN_SW=-1        ; Rotary encoder push button (-1 = unwired)
+    ; -DCADENCE_PIN=4        ; Cadence reed switch
+    ; -DFRAME_LED_PIN=10     ; Frame status LED (-1 to disable)
+    ; -DSCREEN_PWR_PIN=18    ; Switched 12V screen power (-1 to disable)
+    ; -DBUZZER_PIN=11        ; Wake piezo buzzer (-1 to disable)
 
 [env:esp32-c6-devkitc-1-ota]
 ; Override if you changed `OTA_HOSTNAME`, `OTA_PORT`, or prefer a static IP:
 ; upload_port = exercise-bike.local
 ; upload_flags = --port=3232
-
-; Use the same pattern for Seeed Studio XIAO targets (inherited by `-ota`):
-; [env:seeed_xiao_esp32s3]
-; build_flags =
-;     -DOTA_WIFI_SSID=\"YourWiFiSSID\"
-;     -DOTA_WIFI_PASSWORD=\"YourWiFiPassword\"
-;     ; -DBUZZER_PIN=-1
 
