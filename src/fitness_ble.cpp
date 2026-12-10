@@ -14,6 +14,7 @@
 #if !defined(CONFIG_NIMBLE_ENABLED)
 #include <BLE2902.h>
 #endif
+#include "serial_log_menu.h"
 #endif
 
 namespace FitnessProtocol {
@@ -827,7 +828,9 @@ FitnessBLE::FitnessBLE(const PowerCurveConfig& config)
         _impl->pCscMeasurement->notify();
     };
     transports.logLine = [](const char* line) {
-        Serial.println(line);
+        if (serialLogMenu().shouldLog(LogCategory::Ble)) {
+            Serial.println(line);
+        }
     };
     _session.setTransports(transports);
 }
@@ -958,7 +961,7 @@ void FitnessBLE::update(int currentResistance, const CadenceSensor::Snapshot& ca
     for (size_t i = 0; i < discCount; i++) {
         _session.onClientDisconnect(disconnects[i], remaining);
     }
-    if (droppedCmds > 0) {
+    if (droppedCmds > 0 && serialLogMenu().shouldLog(LogCategory::Ble)) {
         Serial.printf("[FTMS WARN] Dropped %lu malformed or overflow Control Point write(s)\n",
                       static_cast<unsigned long>(droppedCmds));
     }

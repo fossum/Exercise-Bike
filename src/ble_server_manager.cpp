@@ -7,6 +7,7 @@
 #include <BLEAdvertising.h>
 #include <BLEDevice.h>
 #include <BLEServer.h>
+#include "serial_log_menu.h"
 #endif
 
 namespace BleAdvBuilder {
@@ -259,9 +260,11 @@ void BleServerManager::update() {
 
     if (shouldRestart) {
         BLEDevice::startAdvertising();
-        Serial.printf("[BLE] Advertising restarted (%u/%u clients connected)\n",
-                      static_cast<unsigned>(conns),
-                      static_cast<unsigned>(Impl::kMaxConns));
+        if (serialLogMenu().shouldLog(LogCategory::Ble)) {
+            Serial.printf("[BLE] Advertising restarted (%u/%u clients connected)\n",
+                          static_cast<unsigned>(conns),
+                          static_cast<unsigned>(Impl::kMaxConns));
+        }
     }
 }
 
