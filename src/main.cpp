@@ -10,6 +10,7 @@
 #include "motor.h"
 #include "rotary_encoder.h"
 #include "screen_power.h"
+#include "serial_log_menu.h"
 #include "wake_buzzer.h"
 #include "wifi_ota.h"
 
@@ -21,13 +22,6 @@
 extern "C" bool verifyRollbackLater() {
     return true;
 }
-#endif
-
-// Set to 1 to enable the 200ms periodic potentiometer & motor status stream on Serial.
-// Set to 0 (default) to silence periodic 5Hz status lines while keeping startup,
-// manual-override, level-change, and hard end-stop safety warnings active.
-#ifndef ENABLE_POT_MOTOR_LOGS
-#define ENABLE_POT_MOTOR_LOGS 0
 #endif
 
 const float MOTOR_SPEED_PERCENT = 80.0f;
@@ -71,9 +65,7 @@ int targetADC = MIN_SAFE_ADC;
 bool autoControlEnabled = true;
 bool pendingFitnessBleLevel = false;
 uint16_t prevBleConnectedCount = 0;
-#if ENABLE_POT_MOTOR_LOGS
 uint32_t lastPrintMs = 0;
-#endif
 
 FrameLedOtaState mapOtaStateForLed(OtaSession::State state) {
     switch (state) {
@@ -218,16 +210,14 @@ void setup() {
     Serial.println("\n--- Exercise Bike Resistance Controller ---");
     Serial.printf("Initial Level: %2d / 32  |  Pot ADC: %4d  |  Target ADC: %4d\n",
                   initialLevel, initialADC, targetADC);
-    Serial.println("Turn encoder to set level (1-32), or send 'f', 'r', 's' for manual override.");
+    Serial.println("Turn encoder to set level (1-32), send 'f'/'r'/'s' for manual override, or 'm' for log menu.");
     if (wifiOta.isEnabled()) {
         Serial.printf("[OTA] Wi-Fi OTA enabled (%s.local:%u, triggered via BLE)\n",
                       OTA_HOSTNAME, static_cast<unsigned>(OTA_PORT));
     } else {
         Serial.println("[OTA] Wi-Fi OTA disabled (compile-time credentials not configured).");
     }
-#if !ENABLE_POT_MOTOR_LOGS
-    Serial.println("[Config] Periodic 200ms pot/motor status stream muted (ENABLE_POT_MOTOR_LOGS=0).");
-#endif
+    serialLogMenu().printSummary([](const char* line) { Serial.println(line); });
 
 #ifdef CONFIG_APP_ROLLBACK_ENABLE
     {
@@ -296,25 +286,37 @@ void loop() {
         autoControlEnabled = true;
         notifyBikeActivity(millis());
 
-        Serial.printf("Resistance Level: %2d / 32  |  Target ADC: %4d\n", level, targetADC);
+        if (serialLogMenu().shouldLog(LogCategory::Motor)) {
+            Serial.printf("Resistance Level: %2d / 32  |  Target ADC: %4d\n", level, targetADC);
+        }
     }
 
-    // 6. Check for Serial commands ('f', 'r', 's') for manual override
-    if (Serial.available() > 0) {
+    // 6. Check for Serial commands ('m'/'?' log menu, 'f'/'r'/'s' manual override)
+    while (Serial.available() > 0) {
         char c = static_cast<char>(Serial.read());
-        if (c == 'f' || c == 'r' || c == 's') {
+        SerialKeyAction action = serialLogMenu().handleChar(
+            c, [](const char* line) { Serial.println(line); });
+        char motorCmd = '\0';
+        if (action == SerialKeyAction::MotorForward) {
+            motorCmd = 'f';
+        } else if (action == SerialKeyAction::MotorReverse) {
+            motorCmd = 'r';
+        } else if (action == SerialKeyAction::MotorStop) {
+            motorCmd = 's';
+        }
+        if (motorCmd != '\0') {
             autoControlEnabled = false;
             fitnessBle.onExternalResistanceOverride();
             pendingFitnessBleLevel = false;
             notifyBikeActivity(millis());
-            motor.setModeChar(c, MOTOR_SPEED_PERCENT);
-            if (c == 's') {
+            motor.setModeChar(motorCmd, MOTOR_SPEED_PERCENT);
+            if (motorCmd == 's') {
                 // Keep encoder level aligned with new physical stopped position without re-enabling auto mode
                 encoder.setLevel(adcToLevel(adc));
                 encoder.hasChanged();
                 targetADC = constrain(adc, MIN_SAFE_ADC, MAX_SAFE_ADC);
             }
-            Serial.printf("Manual override: '%c'\n", c);
+            Serial.printf("Manual override: '%c'\n", motorCmd);
         }
     }
 
@@ -332,16 +334,16 @@ void loop() {
         }
     }
 
-#if ENABLE_POT_MOTOR_LOGS
     // 8. Periodic status print (every 200ms) while running a fast 10ms control loop
-    uint32_t now = millis();
-    if (now - lastPrintMs >= 200) {
-        lastPrintMs = now;
-        Serial.printf("Level: %2d/32  |  Target ADC: %4d  |  Pot ADC: %4d  |  Mode: %c\n",
-                      autoControlEnabled ? encoder.getLevel() : adcToLevel(adc),
-                      targetADC, adc, motor.getModeChar());
+    if (serialLogMenu().shouldLog(LogCategory::Motor)) {
+        uint32_t now = millis();
+        if (now - lastPrintMs >= 200) {
+            lastPrintMs = now;
+            Serial.printf("Level: %2d/32  |  Target ADC: %4d  |  Pot ADC: %4d  |  Mode: %c\n",
+                          autoControlEnabled ? encoder.getLevel() : adcToLevel(adc),
+                          targetADC, adc, motor.getModeChar());
+        }
     }
-#endif
 
     // 9. Update frame status LED pattern and switched 12V screen power state
     updateStatusOutputs(millis(), (cadenceSnap.rpm > 0) || bikeBle.isStreamingEnabled());
