@@ -1,0 +1,183 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  discover:
+    name: Discover Environments
+    runs-on: ubuntu-latest
+    outputs:
+      firmware_envs: ${{ steps.envs.outputs.firmware_envs }}
+      native_envs: ${{ steps.envs.outputs.native_envs }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Cache pip
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-pio
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Lint platformio.ini
+        run: pio project config --lint
+
+      - name: Discover PlatformIO environments
+        id: envs
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import subprocess
+          import sys
+
+          raw = subprocess.check_output(
+              ["pio", "project", "config", "--json-output"], text=True
+          )
+          config = json.loads(raw)
+
+          firmware_envs = []
+          native_envs = []
+          for section, items in config:
+              if not section.startswith("env:"):
+                  continue
+              env_name = section[len("env:"):]
+              platform = dict(items).get("platform", "")
+              if platform == "native":
+                  native_envs.append(env_name)
+              else:
+                  firmware_envs.append(env_name)
+
+          if not firmware_envs:
+              sys.exit("Error: no firmware environments discovered in platformio.ini")
+          if not native_envs:
+              sys.exit("Error: no native test environments discovered in platformio.ini")
+
+          print("Firmware environments:", firmware_envs)
+          print("Native environments:", native_envs)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"firmware_envs={json.dumps(firmware_envs)}\n")
+              fh.write(f"native_envs={json.dumps(native_envs)}\n")
+          EOF
+
+  test-native:
+    name: Test (${{ matrix.env }})
+    needs: [discover]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: ${{ fromJson(needs.discover.outputs.native_envs) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Cache pip and PlatformIO
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio
+          key: ${{ runner.os }}-pio-native-${{ matrix.env }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            ${{ runner.os }}-pio-native-${{ matrix.env }}-
+            ${{ runner.os }}-pio-native-
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Run native unit tests
+        run: pio test -e "${{ matrix.env }}"
+
+  build-firmware:
+    name: Build (${{ matrix.env }})
+    needs: [discover]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: ${{ fromJson(needs.discover.outputs.firmware_envs) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Cache pip and PlatformIO
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/packages
+            ~/.platformio/platforms
+          key: ${{ runner.os }}-pio-fw-${{ matrix.env }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            ${{ runner.os }}-pio-fw-${{ matrix.env }}-
+            ${{ runner.os }}-pio-fw-
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build firmware
+        run: pio run -e "${{ matrix.env }}"
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware-${{ matrix.env }}
+          path: |
+            .pio/build/${{ matrix.env }}/*.bin
+            .pio/build/${{ matrix.env }}/firmware.elf
+          if-no-files-found: error
+          retention-days: 30
+
+  ci-gate:
+    name: CI
+    needs: [discover, test-native, build-firmware]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all CI jobs succeeded
+        shell: bash
+        run: |
+          echo "discover:       ${{ needs.discover.result }}"
+          echo "test-native:    ${{ needs.test-native.result }}"
+          echo "build-firmware: ${{ needs.build-firmware.result }}"
+          if [[ "${{ needs.discover.result }}" != "success" \
+             || "${{ needs.test-native.result }}" != "success" \
+             || "${{ needs.build-firmware.result }}" != "success" ]]; then
+            echo "::error::One or more required CI jobs did not succeed."
+            exit 1
+          fi
