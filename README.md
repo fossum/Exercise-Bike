@@ -14,6 +14,15 @@ Wi-Fi stays off during normal workouts and is activated on demand via the BLE Ma
 
 See [`docs/wifi-ota.md`](docs/wifi-ota.md) for full details on compile-time flags, GATT status values, motor safety lockdown, and boot rollback verification.
 
+## CI & Firmware Artifacts
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request targeting `main` and every push to `main`:
+
+- Lints [`platformio.ini`](platformio.ini) and dynamically discovers all defined environments.
+- Runs the native unit test suite (`pio test -e native`).
+- Compiles every firmware environment and uploads per-environment build artifacts (`firmware-<env>`, containing `firmware.bin`, `bootloader.bin`, `partitions.bin`, and `firmware.elf`) retained for 30 days.
+- Reports an aggregate **`CI`** status check required by `main` branch protection before any feature branch PR can be merged.
+
 ---
 
 > [!CAUTION]
