@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #endif
 #include <cstring>
+#include <string>
 #include <vector>
 #include <unity.h>
 #include "echelon_ble.h"
@@ -309,6 +310,84 @@ void test_echelon_0x71_led_dispatch_rejection_and_reset(void) {
     TEST_ASSERT_EQUAL_INT(1, ledResetCount);
 }
 
+void test_runtime_ble_logging_toggle(void) {
+    SessionHarness h;
+    std::vector<std::string> logs;
+    h.session.setTransports(
+        [&h](const uint8_t* data, size_t len, const char*) {
+            h.responses.push_back({std::vector<uint8_t>(data, data + len)});
+        },
+        [&h](const uint8_t* data, size_t len, const char*) -> bool {
+            h.notifications.push_back({std::vector<uint8_t>(data, data + len)});
+            return true;
+        },
+        [&logs](const char* line) {
+            if (line != nullptr) {
+                logs.emplace_back(line);
+            }
+        });
+
+    uint8_t frame[5];
+    int currentRes = 10;
+
+    h.session.setBleLoggingEnabled(true);
+    TEST_ASSERT_TRUE(h.session.isBleLoggingEnabled());
+    buildCmd1(0xB1, 15, frame);
+    h.session.handleRxFrame(frame, sizeof(frame), 1000, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_INT(15, h.lastCallbackLevel);
+    TEST_ASSERT_GREATER_THAN_UINT(0, logs.size());
+
+    size_t prevLogs = logs.size();
+    h.session.setBleLoggingEnabled(false);
+    TEST_ASSERT_FALSE(h.session.isBleLoggingEnabled());
+    buildCmd1(0xB1, 20, frame);
+    h.session.handleRxFrame(frame, sizeof(frame), 1100, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_INT(20, h.lastCallbackLevel);
+    TEST_ASSERT_EQUAL_UINT(prevLogs, logs.size());
+}
+
+void test_runtime_poll_logging_independent_of_ble(void) {
+    SessionHarness h;
+    std::vector<std::string> logs;
+    h.session.setTransports(
+        [&h](const uint8_t* data, size_t len, const char*) {
+            h.responses.push_back({std::vector<uint8_t>(data, data + len)});
+        },
+        [&h](const uint8_t* data, size_t len, const char*) -> bool {
+            h.notifications.push_back({std::vector<uint8_t>(data, data + len)});
+            return true;
+        },
+        [&logs](const char* line) {
+            if (line != nullptr) {
+                logs.emplace_back(line);
+            }
+        });
+
+    uint8_t pollFrame[5];
+    uint8_t resFrame[5];
+    buildCmd1(0xA0, 0x00, pollFrame);
+    buildCmd1(0xB1, 12, resFrame);
+    int currentRes = 10;
+
+    // BLE OFF, BLE Polls ON -> 0xA0 logs, 0xB1 does not
+    h.session.setBleLoggingEnabled(false);
+    h.session.setPollLoggingEnabled(true);
+    TEST_ASSERT_FALSE(h.session.isBleLoggingEnabled());
+    TEST_ASSERT_TRUE(h.session.isPollLoggingEnabled());
+
+    h.session.handleRxFrame(pollFrame, sizeof(pollFrame), 1000, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_UINT(1, logs.size());
+
+    h.session.handleRxFrame(resFrame, sizeof(resFrame), 1100, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_UINT(1, logs.size());
+
+    // BLE Polls OFF -> 0xA0 emits nothing
+    h.session.setPollLoggingEnabled(false);
+    TEST_ASSERT_FALSE(h.session.isPollLoggingEnabled());
+    h.session.handleRxFrame(pollFrame, sizeof(pollFrame), 1200, currentRes, 0, 0);
+    TEST_ASSERT_EQUAL_UINT(1, logs.size());
+}
+
 int runUnityTests(void) {
     UNITY_BEGIN();
     RUN_TEST(test_protocol_frame_validation_and_packet_builders);
@@ -317,6 +396,8 @@ int runUnityTests(void) {
     RUN_TEST(test_subscription_gating_and_handshake_baseline);
     RUN_TEST(test_rx_queue_rejects_oversize_and_coalesces_slider_bursts);
     RUN_TEST(test_echelon_0x71_led_dispatch_rejection_and_reset);
+    RUN_TEST(test_runtime_ble_logging_toggle);
+    RUN_TEST(test_runtime_poll_logging_independent_of_ble);
     return UNITY_END();
 }
 

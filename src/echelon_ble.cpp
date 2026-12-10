@@ -12,6 +12,7 @@
 #if !defined(CONFIG_NIMBLE_ENABLED)
 #include <BLE2902.h>
 #endif
+#include "serial_log_menu.h"
 #endif
 
 namespace EchelonProtocol {
@@ -272,7 +273,7 @@ void EchelonSession::reset() {
 }
 
 void EchelonSession::emitLog(const char* line) const {
-    if (_logLine && line != nullptr) {
+    if (_bleLoggingEnabled && _logLine && line != nullptr) {
         _logLine(line);
     }
 }
@@ -282,18 +283,10 @@ void EchelonSession::emitHexLog(const char* dirTag,
                                 const uint8_t* data,
                                 size_t len,
                                 const char* label) const {
-#if ENABLE_BLE_PACKET_LOGS
     if (!_logLine) return;
     char buf[320];
     EchelonProtocol::formatHexPacket(buf, sizeof(buf), dirTag, charTag, data, len, label);
     _logLine(buf);
-#else
-    (void)dirTag;
-    (void)charTag;
-    (void)data;
-    (void)len;
-    (void)label;
-#endif
 }
 
 void EchelonSession::handleRxFrame(const uint8_t* rx,
@@ -303,33 +296,40 @@ void EchelonSession::handleRxFrame(const uint8_t* rx,
                                    uint16_t currentCadenceRpm,
                                    uint32_t totalRevolutions) {
     if (rx == nullptr || len < 4 || rx[0] != EchelonProtocol::kHeaderByte) {
-        emitHexLog("RX", "0x69f2 (Write)", rx, len, "RAW / NON-STANDARD");
+        if (_bleLoggingEnabled) {
+            emitHexLog("RX", "0x69f2 (Write)", rx, len, "RAW / NON-STANDARD");
+        }
         return;
     }
 
     uint8_t cmd = rx[1];
     size_t expectedLen = static_cast<size_t>(rx[2]) + 4U;
     if (len != expectedLen) {
-        char errLabel[64];
-        std::snprintf(errLabel, sizeof(errLabel), "%s, REJECTED len=%u!=%u",
-                      EchelonProtocol::cmdName(cmd),
-                      static_cast<unsigned>(len),
-                      static_cast<unsigned>(expectedLen));
-        emitHexLog("RX", "0x69f2 (Write)", rx, len, errLabel);
+        if (_bleLoggingEnabled) {
+            char errLabel[64];
+            std::snprintf(errLabel, sizeof(errLabel), "%s, REJECTED len=%u!=%u",
+                          EchelonProtocol::cmdName(cmd),
+                          static_cast<unsigned>(len),
+                          static_cast<unsigned>(expectedLen));
+            emitHexLog("RX", "0x69f2 (Write)", rx, len, errLabel);
+        }
         return;
     }
 
     uint8_t expectedSum = EchelonProtocol::computeChecksum(rx, len - 1U);
     uint8_t actualSum = rx[len - 1U];
     if (expectedSum != actualSum) {
-        char errLabel[64];
-        std::snprintf(errLabel, sizeof(errLabel), "%s, REJECTED csum=0x%02X!=0x%02X",
-                      EchelonProtocol::cmdName(cmd), actualSum, expectedSum);
-        emitHexLog("RX", "0x69f2 (Write)", rx, len, errLabel);
+        if (_bleLoggingEnabled) {
+            char errLabel[64];
+            std::snprintf(errLabel, sizeof(errLabel), "%s, REJECTED csum=0x%02X!=0x%02X",
+                          EchelonProtocol::cmdName(cmd), actualSum, expectedSum);
+            emitHexLog("RX", "0x69f2 (Write)", rx, len, errLabel);
+        }
         return;
     }
 
-    if (cmd != 0xA0 || ENABLE_BLE_POLL_LOGS) {
+    bool shouldLogFrame = (cmd == 0xA0) ? _pollLoggingEnabled : _bleLoggingEnabled;
+    if (shouldLogFrame) {
         emitHexLog("RX", "0x69f2 (Write)", rx, len, EchelonProtocol::cmdName(cmd));
     }
 
@@ -808,15 +808,11 @@ EchelonBLE::EchelonBLE(const char* deviceName)
                 charTag = "0x69f4 (Notify fallback)";
             }
 
-#if ENABLE_BLE_PACKET_LOGS
-            char line[320];
-            EchelonProtocol::formatHexPacket(line, sizeof(line), dirTag, charTag, payload, len, label);
-            Serial.println(line);
-#else
-            (void)dirTag;
-            (void)charTag;
-            (void)label;
-#endif
+            if (serialLogMenu().shouldLog(LogCategory::Ble)) {
+                char line[320];
+                EchelonProtocol::formatHexPacket(line, sizeof(line), dirTag, charTag, payload, len, label);
+                Serial.println(line);
+            }
         },
         // NotifyFn (0xD0-0xD2 notifications)
         [this](const uint8_t* payload, size_t len, const char* label) -> bool {
@@ -834,13 +830,11 @@ EchelonBLE::EchelonBLE(const char* deviceName)
             _impl->pNotifyChar->setValue(const_cast<uint8_t*>(payload), len);
             _impl->pNotifyChar->notify();
 
-#if ENABLE_BLE_PACKET_LOGS
-            char line[320];
-            EchelonProtocol::formatHexPacket(line, sizeof(line), "TX", "0x69f4 (Notify)", payload, len, label);
-            Serial.println(line);
-#else
-            (void)label;
-#endif
+            if (serialLogMenu().shouldLog(LogCategory::Ble)) {
+                char line[320];
+                EchelonProtocol::formatHexPacket(line, sizeof(line), "TX", "0x69f4 (Notify)", payload, len, label);
+                Serial.println(line);
+            }
             return true;
         },
         // LogFn (single-call Serial.println on loopTask)
@@ -938,21 +932,28 @@ void EchelonBLE::update(int currentResistance, uint16_t currentCadenceRpm, uint3
     lastErrCode = _impl->lastNotifyErrorCode;
     portEXIT_CRITICAL(&_impl->mux);
 
-    if (logDisconnect) {
-        Serial.println("[BLE] Disconnected. Auto-restarting advertising...");
-    }
-    if (logConnect) {
-        Serial.println("[BLE] Connected!");
-    }
-    if (droppedRx > 0) {
-        Serial.printf("[BLE RX WARN] Dropped %lu malformed or overflow BLE write(s)\n",
-                      static_cast<unsigned long>(droppedRx));
-    }
-    if (notifyErrors > 0) {
-        Serial.printf("[BLE TX WARN] %lu notify error(s), last status=%d code=%lu\n",
-                      static_cast<unsigned long>(notifyErrors),
-                      lastErrStatus,
-                      static_cast<unsigned long>(lastErrCode));
+    const bool bleLogs = serialLogMenu().shouldLog(LogCategory::Ble);
+    const bool pollLogs = serialLogMenu().shouldLog(LogCategory::BlePolls);
+    _session.setBleLoggingEnabled(bleLogs);
+    _session.setPollLoggingEnabled(pollLogs);
+
+    if (bleLogs) {
+        if (logDisconnect) {
+            Serial.println("[BLE] Disconnected. Auto-restarting advertising...");
+        }
+        if (logConnect) {
+            Serial.println("[BLE] Connected!");
+        }
+        if (droppedRx > 0) {
+            Serial.printf("[BLE RX WARN] Dropped %lu malformed or overflow BLE write(s)\n",
+                          static_cast<unsigned long>(droppedRx));
+        }
+        if (notifyErrors > 0) {
+            Serial.printf("[BLE TX WARN] %lu notify error(s), last status=%d code=%lu\n",
+                          static_cast<unsigned long>(notifyErrors),
+                          lastErrStatus,
+                          static_cast<unsigned long>(lastErrCode));
+        }
     }
 
     if (!connected) {
