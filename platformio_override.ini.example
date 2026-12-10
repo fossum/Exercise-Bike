@@ -1,89 +1,60 @@
-; Copy this file to `platformio_override.ini` (gitignored) to configure local
-; overrides such as default target board, Wi-Fi OTA credentials, or custom GPIO
-; pin assignments—or pass the same `-D` flags via `PLATFORMIO_BUILD_FLAGS` on
-; the command line.
+; Copy this file to `platformio_override.ini` (gitignored) to set local
+; overrides without editing tracked files.
 ;
-; Notes:
+; Only include what you want to change:
+; - Every board already has full pin defaults in `include/pins.h` and build
+;   settings in `platformio.ini`.
+; - Multiple `[env:...]` sections can coexist here—PlatformIO only applies the
+;   section for the board you build, and `-ota` environments automatically
+;   inherit `build_flags` from their base environment.
+; - Any pin in `include/pins.h` can be overridden with `-D<PIN_NAME>=<value>`.
+;   Optional pins (`FRAME_LED_PIN`, `SCREEN_PWR_PIN`, `BUZZER_PIN`,
+;   `ENC_PIN_SW`, `PIN_PWM`, `PIN_STBY`) accept `-1` to disable.
 ; - Both `OTA_WIFI_SSID` and `OTA_WIFI_PASSWORD` must be defined together to
-;   enable OTA (`OTA_ENABLED=1`). Use `""` for `OTA_WIFI_PASSWORD` on open
-;   Wi-Fi networks.
-; - OTA updates over local LAN do not use an OTA password; access is gated by
-;   on-demand BLE activation and `OTA_TIMEOUT_MS`.
-; - Any pin constant in `include/pins.h` can be overridden with `-D<PIN>=<val>`.
-;   Set optional pins (`FRAME_LED_PIN`, `SCREEN_PWR_PIN`, `BUZZER_PIN`,
-;   `ENC_PIN_SW`, `PIN_PWM`, `PIN_STBY`) to `-1` when unwired.
-; - `build_flags` placed under a base environment (`[env:esp32-c6-devkitc-1]`,
-;   `[env:seeed_xiao_esp32s3]`, `[env:seeed_xiao_esp32c6]`) are automatically
-;   inherited by its corresponding `-ota` environment.
+;   enable OTA (`""` for open Wi-Fi).
 
-; Optional: override the default build environment locally (default in
-; platformio.ini is `seeed_xiao_esp32s3`; uncomment below for ESP32-C6 DevKitC-1):
+; Optional: override the default target locally (default in platformio.ini is
+; `seeed_xiao_esp32s3`; uncomment below while developing on a DevKitC-1):
 ; [platformio]
 ; default_envs = esp32-c6-devkitc-1
 
-; ------------------------------------------------------------------------------
-; Board 1: Seeed Studio XIAO ESP32S3 (Carrier PCB default)
-; ------------------------------------------------------------------------------
+; Shared Wi-Fi OTA settings reused across whichever boards you build:
+[common_ota]
+build_flags =
+    -DOTA_WIFI_SSID=\"YourWiFiSSID\"
+    -DOTA_WIFI_PASSWORD=\"YourWiFiPassword\"
+    ; Optional OTA overrides (defaults shown):
+    ; -DOTA_HOSTNAME=\"exercise-bike\"
+    ; -DOTA_PORT=3232
+    ; -DOTA_TIMEOUT_MS=300000
+    ; -DOTA_WIFI_CONNECT_TIMEOUT_MS=30000
+
+; Seeed Studio XIAO ESP32S3 (carrier PCB) — uses all defaults from include/pins.h:
 [env:seeed_xiao_esp32s3]
 build_flags =
-    -DOTA_WIFI_SSID=\"YourWiFiSSID\"
-    -DOTA_WIFI_PASSWORD=\"YourWiFiPassword\"
-    ; Optional OTA overrides (shown with their defaults):
-    ; -DOTA_HOSTNAME=\"exercise-bike\"
-    ; -DOTA_PORT=3232
-    ; -DOTA_TIMEOUT_MS=300000
-    ; -DOTA_WIFI_CONNECT_TIMEOUT_MS=30000
-    ;
-    ; Pin overrides (shown with XIAO ESP32S3 defaults from include/pins.h;
-    ; set optional pins to -1 when unwired):
-    ; -DPOT_PIN=3            ; D2 / A2 (ADC1_CH2)
-    ; -DPIN_AIN1=8           ; D9 (H-bridge forward)
-    ; -DPIN_AIN2=7           ; D8 (H-bridge reverse)
-    ; -DPIN_PWM=4            ; D3 (H-bridge PWM; -1 to disable)
-    ; -DPIN_STBY=9           ; D10 (H-bridge standby; -1 to disable)
-    ; -DENC_PIN_A=5          ; D4 (Rotary encoder Phase A)
-    ; -DENC_PIN_B=6          ; D5 (Rotary encoder Phase B)
-    ; -DENC_PIN_SW=-1        ; Rotary encoder push button (-1 = unwired)
-    ; -DCADENCE_PIN=1        ; D0 (Cadence reed switch)
-    ; -DFRAME_LED_PIN=2      ; D1 (Frame status LED; -1 to disable)
-    ; -DSCREEN_PWR_PIN=44    ; D7 (Switched 12V screen power; -1 to disable)
-    ; -DBUZZER_PIN=43        ; D6 (Wake piezo buzzer; -1 to disable)
+    ${common_ota.build_flags}
+    ; Override only what differs from the carrier PCB (e.g., unwired buzzer):
+    ; -DBUZZER_PIN=-1
 
-[env:seeed_xiao_esp32s3-ota]
-; Override if you changed `OTA_HOSTNAME`, `OTA_PORT`, or prefer a static IP:
-; upload_port = exercise-bike.local
-; upload_flags = --port=3232
-
-; ------------------------------------------------------------------------------
-; Board 2: ESP32-C6-DevKitC-1 (Breadboard / Dev Board)
-; ------------------------------------------------------------------------------
+; ESP32-C6-DevKitC-1 (breadboard / dev board) — override only the pins you need:
 [env:esp32-c6-devkitc-1]
 build_flags =
-    -DOTA_WIFI_SSID=\"YourWiFiSSID\"
-    -DOTA_WIFI_PASSWORD=\"YourWiFiPassword\"
-    ; Optional OTA overrides (shown with their defaults):
-    ; -DOTA_HOSTNAME=\"exercise-bike\"
-    ; -DOTA_PORT=3232
-    ; -DOTA_TIMEOUT_MS=300000
-    ; -DOTA_WIFI_CONNECT_TIMEOUT_MS=30000
-    ;
-    ; Pin overrides (shown with ESP32-C6-DevKitC-1 defaults from include/pins.h;
-    ; set optional pins to -1 when unwired on a dev board):
-    ; -DPOT_PIN=2            ; Potentiometer wiper (ADC1)
-    ; -DPIN_AIN1=20          ; H-bridge forward
-    ; -DPIN_AIN2=19          ; H-bridge reverse
-    ; -DPIN_PWM=21           ; H-bridge PWM (-1 to disable)
-    ; -DPIN_STBY=7           ; H-bridge standby (-1 to disable)
-    ; -DENC_PIN_A=6          ; Rotary encoder Phase A
-    ; -DENC_PIN_B=5          ; Rotary encoder Phase B
-    ; -DENC_PIN_SW=-1        ; Rotary encoder push button (-1 = unwired)
-    ; -DCADENCE_PIN=4        ; Cadence reed switch
-    ; -DFRAME_LED_PIN=10     ; Frame status LED (-1 to disable)
-    ; -DSCREEN_PWR_PIN=18    ; Switched 12V screen power (-1 to disable)
-    ; -DBUZZER_PIN=11        ; Wake piezo buzzer (-1 to disable)
+    ${common_ota.build_flags}
+    ; Example: disable unwired optional peripherals on a dev board:
+    ; -DFRAME_LED_PIN=-1
+    ; -DSCREEN_PWR_PIN=-1
+    ; -DBUZZER_PIN=-1
+    ; Example: remap a single GPIO (all other pins keep DevKitC-1 defaults):
+    ; -DPOT_PIN=2
 
-[env:esp32-c6-devkitc-1-ota]
-; Override if you changed `OTA_HOSTNAME`, `OTA_PORT`, or prefer a static IP:
+; Optional: override OTA upload target (only needed if you changed OTA_HOSTNAME,
+; OTA_PORT, or prefer a static IP):
+; [env:seeed_xiao_esp32s3-ota]
 ; upload_port = exercise-bike.local
 ; upload_flags = --port=3232
+;
+; [env:esp32-c6-devkitc-1-ota]
+; upload_port = exercise-bike.local
+; upload_flags = --port=3232
+
 
