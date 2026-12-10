@@ -67,12 +67,10 @@ void test_open_menu_pauses_toggleable_logs_only() {
 
     SerialLogMenu menu2(SerialLogDefaults{true, false, false});
     OutputCapture out2;
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SerialKeyAction::Consumed),
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SerialKeyAction::Ignored),
                             static_cast<uint8_t>(menu2.handleChar('?', out2.fn())));
-    TEST_ASSERT_TRUE(menu2.isMenuOpen());
-    TEST_ASSERT_TRUE(out2.contains("Log Menu"));
-    TEST_ASSERT_FALSE(menu2.shouldLog(LogCategory::Ble));
-    TEST_ASSERT_TRUE(menu2.shouldLog(LogCategory::Always));
+    TEST_ASSERT_FALSE(menu2.isMenuOpen());
+    TEST_ASSERT_TRUE(menu2.shouldLog(LogCategory::Ble));
 }
 
 void test_toggle_categories_and_mute_all_while_open() {

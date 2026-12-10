@@ -72,7 +72,6 @@ SerialKeyAction SerialLogMenu::handleChar(char c, const OutputFn& out) {
     if (!_menuOpen) {
         switch (c) {
             case 'm':
-            case '?':
                 _menuOpen = true;
                 printMenu(out);
                 return SerialKeyAction::Consumed;

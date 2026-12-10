@@ -291,7 +291,7 @@ void loop() {
         }
     }
 
-    // 6. Check for Serial commands ('m'/'?' log menu, 'f'/'r'/'s' manual override)
+    // 6. Check for Serial commands ('m' log menu, 'f'/'r'/'s' manual override)
     while (Serial.available() > 0) {
         char c = static_cast<char>(Serial.read());
         SerialKeyAction action = serialLogMenu().handleChar(
