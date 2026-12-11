@@ -179,8 +179,11 @@ public:
     void reset();
     void onClientDisconnect(uint16_t connId, uint16_t remainingClients);
 
-    // Exits ERG/Simulation mode when the user turns the physical knob or Echelon commands a level
+    // Exits ERG/Simulation mode when an external source (Echelon, manual serial, OTA) overrides resistance
     void onExternalResistanceOverride();
+
+    // Updates virtual gear offset in Simulation mode; cancels ERG mode when in ERG
+    void onPhysicalResistanceChanged(int newLevel);
 
     void handleControlPointWrite(const uint8_t* data,
                                  size_t len,
@@ -200,6 +203,7 @@ public:
     int32_t getControlOwnerConnId() const { return _controlOwnerConnId; }
     ControlMode getControlMode() const { return _controlMode; }
     uint16_t getErgTargetPowerW() const { return _ergTargetPowerW; }
+    int getSimLevelOffset() const { return _simLevelOffset; }
     const FitnessEstimator& getEstimator() const { return _estimator; }
 
 private:
@@ -211,6 +215,9 @@ private:
     int32_t _controlOwnerConnId = -1;
     ControlMode _controlMode = ControlMode::ManualLevel;
     uint16_t _ergTargetPowerW = 0;
+    int _lastSimLevel = -1;
+    int _lastBaseSimLevel = -1;
+    int _simLevelOffset = 0;
 
     bool _telemetrySeeded = false;
     uint32_t _lastTelemetryMs = 0;
@@ -239,6 +246,9 @@ public:
 
     // Cancels active FTMS ERG/Simulation mode when manual/Echelon resistance override occurs
     void onExternalResistanceOverride();
+
+    // Updates virtual gear offset in Simulation mode; cancels ERG mode when in ERG
+    void onPhysicalResistanceChanged(int newLevel);
 
     void onTargetResistanceChanged(ResistanceCallback cb);
 

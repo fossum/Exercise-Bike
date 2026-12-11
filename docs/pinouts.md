@@ -106,7 +106,7 @@ For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOG
 | `D0` | `GPIO 1` | `CADENCE_PIN` | Cadence Sensor | Reed Switch Pulse | `INPUT_PULLUP` | Hardware interrupt (`FALLING`) to GND; 240 ms debounce, 3000 ms stop timeout, 250 RPM ceiling |
 | `D1` | `GPIO 2` | `FRAME_LED_PIN` | Frame Status LED (`J5`) | Single-Color PWM | `OUTPUT` (8-bit PWM) | Drives `J5` Pin 2 via carrier `R8` (`100 Ω`); see [`docs/frame-led.md`](frame-led.md) |
 | `D2` (`A2`) | `GPIO 3` | `POT_PIN` | Resistance Potentiometer | Wiper (ADC1) | `INPUT` (12-bit ADC) | 3.3V max (power pot from 3V3, not 5V); safe range 400–1920 raw ADC |
-| `D3` | `GPIO 4` | `PIN_PWM` | Resistance Motor Driver | `PWMA` | `OUTPUT` | 8-bit PWM speed control (currently set to 80% speed) |
+| `D3` | `GPIO 4` | `PIN_PWM` | Resistance Motor Driver | `PWMA` | `OUTPUT` | 8-bit PWM speed control (`35%`–`80%` ramped in auto mode; `80%` manual) |
 | `D4` | `GPIO 5` | `ENC_PIN_A` | Rotary Encoder | Phase A (`CLK`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `D5` | `GPIO 6` | `ENC_PIN_B` | Rotary Encoder | Phase B (`DT`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `D6` | `GPIO 43` | `BUZZER_PIN` | Wake Piezo Buzzer (`BZ1`) | Passive Piezo (`tone()`) | `OUTPUT` | Drives `BZ1` via `R9` (`100 Ω`) for boot/wake chimes; faint click on cold power-on |
@@ -158,7 +158,7 @@ build_flags =
 | `AIN1` | `GPIO 20` (`PIN_AIN1`) | `OUTPUT` |
 | `AIN2` | `GPIO 19` (`PIN_AIN2`) | `OUTPUT` |
 | `STBY` *(optional)* | `GPIO 7` (`PIN_STBY`) | `OUTPUT` (`HIGH` when running, `LOW` when stopped/idle) |
-| `PWM` *(optional)* | `GPIO 21` (`PIN_PWM`) | `OUTPUT` (8-bit resolution, 80% speed) |
+| `PWM` *(optional)* | `GPIO 21` (`PIN_PWM`) | `OUTPUT` (8-bit resolution, `35%`–`80%` ramped auto / `80%` manual) |
 
 **Direction Logic:**
 
@@ -166,8 +166,8 @@ build_flags =
 
 | Mode | Serial Command | `PIN_AIN1` (`GPIO 20`) | `PIN_AIN2` (`GPIO 19`) | `PIN_PWM` (`GPIO 21`) | `PIN_STBY` (`GPIO 7`) | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
-| `Forward` | `'f'` | `HIGH` | `LOW` | `80%` (`204`) | `HIGH` | Increases Pot ADC (higher resistance) |
-| `Reverse` | `'r'` | `LOW` | `HIGH` | `80%` (`204`) | `HIGH` | Decreases Pot ADC (lower resistance) |
+| `Forward` | `'f'` | `HIGH` | `LOW` | `35%`–`80%` auto / `80%` (`204`) manual | `HIGH` | Increases Pot ADC (higher resistance) |
+| `Reverse` | `'r'` | `LOW` | `HIGH` | `35%`–`80%` auto / `80%` (`204`) manual | `HIGH` | Decreases Pot ADC (lower resistance) |
 | `Stopped` | `'s'` | `LOW` | `LOW` | `0%` (`0`) | `LOW` | Motor stopped (H-bridge in standby) |
 
 ---

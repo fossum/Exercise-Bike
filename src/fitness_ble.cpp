@@ -11,7 +11,9 @@
 #include <BLEDevice.h>
 #include <BLEServer.h>
 #include <BLEUtils.h>
-#if !defined(CONFIG_NIMBLE_ENABLED)
+#if defined(CONFIG_NIMBLE_ENABLED)
+#include <host/ble_hs.h>
+#else
 #include <BLE2902.h>
 #endif
 #include "serial_log_menu.h"
@@ -325,6 +327,9 @@ void FitnessSession::reset() {
     _controlOwnerConnId = -1;
     _controlMode = ControlMode::ManualLevel;
     _ergTargetPowerW = 0;
+    _lastSimLevel = -1;
+    _lastBaseSimLevel = -1;
+    _simLevelOffset = 0;
     _telemetrySeeded = false;
     _lastTelemetryMs = 0;
     _lastErgUpdateMs = 0;
@@ -337,6 +342,9 @@ void FitnessSession::onClientDisconnect(uint16_t connId, uint16_t remainingClien
         _controlOwnerConnId = -1;
         _controlMode = ControlMode::ManualLevel;
         _ergTargetPowerW = 0;
+        _lastSimLevel = -1;
+        _lastBaseSimLevel = -1;
+        _simLevelOffset = 0;
     }
     if (remainingClients == 0) {
         _telemetrySeeded = false;
@@ -348,6 +356,30 @@ void FitnessSession::onExternalResistanceOverride() {
         _controlMode = ControlMode::ManualLevel;
         _ergTargetPowerW = 0;
     }
+    _lastSimLevel = -1;
+    _lastBaseSimLevel = -1;
+    _simLevelOffset = 0;
+}
+
+void FitnessSession::onPhysicalResistanceChanged(int newLevel) {
+    if (_controlMode == ControlMode::Simulation &&
+        _lastBaseSimLevel >= FitnessProtocol::kMinResistance) {
+        int clamped = FitnessProtocol::clampResistance(newLevel);
+        _simLevelOffset = clamped - _lastBaseSimLevel;
+        _lastSimLevel = clamped;
+
+        uint8_t status[3];
+        size_t sLen = FitnessProtocol::buildFtmsStatusTargetResistance(
+            static_cast<int16_t>(clamped * 10), status);
+        sendFtmsStatus(status, sLen);
+
+        char msg[96];
+        std::snprintf(msg, sizeof(msg), "[FTMS] Virtual Shift (base=%d, gear=%+d) -> Level %d",
+                      _lastBaseSimLevel, _simLevelOffset, clamped);
+        emitLog(msg);
+        return;
+    }
+    onExternalResistanceOverride();
 }
 
 void FitnessSession::sendControlResponse(uint8_t reqOpcode, uint8_t resultCode) const {
@@ -415,6 +447,9 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             _controlOwnerConnId = -1;
             _controlMode = ControlMode::ManualLevel;
             _ergTargetPowerW = 0;
+            _lastSimLevel = -1;
+            _lastBaseSimLevel = -1;
+            _simLevelOffset = 0;
             sendControlResponse(opcode, FitnessProtocol::kResSuccess);
             uint8_t status[1];
             sendFtmsStatus(status, FitnessProtocol::buildFtmsStatusSimple(FitnessProtocol::kStatusReset, status));
@@ -440,6 +475,9 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             int clamped = FitnessProtocol::clampResistance(requestedLevel);
             _controlMode = ControlMode::ManualLevel;
             _ergTargetPowerW = 0;
+            _lastSimLevel = -1;
+            _lastBaseSimLevel = -1;
+            _simLevelOffset = 0;
             if (_resCallback) {
                 _resCallback(clamped);
             }
@@ -477,6 +515,9 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
 
             _controlMode = ControlMode::ErgPower;
             _ergTargetPowerW = clampedWatts;
+            _lastSimLevel = -1;
+            _lastBaseSimLevel = -1;
+            _simLevelOffset = 0;
             _lastErgUpdateMs = nowMs;
 
             int solvedLevel = _estimator.solveErgLevel(clampedWatts, currentCadenceRpm, currentResistance);
@@ -522,6 +563,9 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             }
             _controlMode = ControlMode::ManualLevel;
             _ergTargetPowerW = 0;
+            _lastSimLevel = -1;
+            _lastBaseSimLevel = -1;
+            _simLevelOffset = 0;
             sendControlResponse(opcode, FitnessProtocol::kResSuccess);
             uint8_t status[1];
             sendFtmsStatus(status, FitnessProtocol::buildFtmsStatusSimple(
@@ -543,11 +587,15 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             uint8_t crr = data[5];
             uint8_t cw = data[6];
 
-            int mappedLevel = _estimator.mapSimulationToLevel(windSpeed, grade, crr, cw);
+            int baseLevel = _estimator.mapSimulationToLevel(windSpeed, grade, crr, cw);
+            int effectiveLevel = FitnessProtocol::clampResistance(baseLevel + _simLevelOffset);
+            bool shouldNotifyLevel = (_controlMode != ControlMode::Simulation) || (effectiveLevel != _lastSimLevel);
             _controlMode = ControlMode::Simulation;
             _ergTargetPowerW = 0;
-            if (_resCallback) {
-                _resCallback(mappedLevel);
+            _lastBaseSimLevel = baseLevel;
+            _lastSimLevel = effectiveLevel;
+            if (shouldNotifyLevel && _resCallback) {
+                _resCallback(effectiveLevel);
             }
 
             sendControlResponse(opcode, FitnessProtocol::kResSuccess);
@@ -555,10 +603,18 @@ void FitnessSession::handleControlPointWrite(const uint8_t* data,
             sendFtmsStatus(status, FitnessProtocol::buildFtmsStatusSimple(
                 FitnessProtocol::kStatusSimParamsChanged, status));
 
-            char msg[112];
-            std::snprintf(msg, sizeof(msg), "[FTMS] Indoor Bike Sim (grade=%.2f%%) -> Level %d",
-                          static_cast<double>(grade) * 0.01, mappedLevel);
-            emitLog(msg);
+            if (shouldNotifyLevel) {
+                char msg[128];
+                if (_simLevelOffset != 0) {
+                    std::snprintf(msg, sizeof(msg),
+                                  "[FTMS] Indoor Bike Sim (grade=%.2f%%, base=%d, gear=%+d) -> Level %d",
+                                  static_cast<double>(grade) * 0.01, baseLevel, _simLevelOffset, effectiveLevel);
+                } else {
+                    std::snprintf(msg, sizeof(msg), "[FTMS] Indoor Bike Sim (grade=%.2f%%) -> Level %d",
+                                  static_cast<double>(grade) * 0.01, effectiveLevel);
+                }
+                emitLog(msg);
+            }
             break;
         }
 
@@ -699,6 +755,27 @@ struct FitnessBLE::Impl : public BLECharacteristicCallbacks,
     uint16_t disconnectQueue[kDisconnectQueueCap] = {};
     size_t disconnectCount = 0;
 
+#if defined(CONFIG_NIMBLE_ENABLED)
+    struct ControlSub {
+        uint16_t connId = 0;
+        uint16_t subVal = 0; // bit 0 = notify (0x01), bit 1 = indicate (0x02)
+    };
+    static constexpr size_t kMaxControlSubs = 8;
+    ControlSub ftmsControlSubs[kMaxControlSubs] = {};
+    size_t ftmsControlSubEntryCount = 0;
+
+    void removeControlSubLocked(uint16_t connId) {
+        for (size_t i = 0; i < ftmsControlSubEntryCount; i++) {
+            if (ftmsControlSubs[i].connId == connId) {
+                ftmsControlSubs[i] = ftmsControlSubs[ftmsControlSubEntryCount - 1U];
+                ftmsControlSubEntryCount--;
+                ftmsControlSubCount = static_cast<uint16_t>(ftmsControlSubEntryCount);
+                return;
+            }
+        }
+    }
+#endif
+
     FitnessControlQueue controlQueue;
 
     void onBleConnect(uint16_t connId) override {
@@ -720,10 +797,16 @@ struct FitnessBLE::Impl : public BLECharacteristicCallbacks,
         if (activeClients > 0) {
             activeClients--;
         }
+#if defined(CONFIG_NIMBLE_ENABLED)
+        removeControlSubLocked(connId);
+#endif
         if (activeClients == 0) {
             indoorBikeSubCount = 0;
             ftmsStatusSubCount = 0;
             ftmsControlSubCount = 0;
+#if defined(CONFIG_NIMBLE_ENABLED)
+            ftmsControlSubEntryCount = 0;
+#endif
             cpsSubCount = 0;
             cscSubCount = 0;
             controlQueue.clear();
@@ -736,7 +819,6 @@ struct FitnessBLE::Impl : public BLECharacteristicCallbacks,
 
 #if defined(CONFIG_NIMBLE_ENABLED)
     void onSubscribe(BLECharacteristic* pCharacteristic, ble_gap_conn_desc* desc, uint16_t subValue) override {
-        (void)desc;
         bool active = (subValue & 0x03U) != 0;
         portENTER_CRITICAL(&mux);
         auto adjust = [&](uint16_t& counter) {
@@ -751,7 +833,25 @@ struct FitnessBLE::Impl : public BLECharacteristicCallbacks,
         } else if (pCharacteristic == pFtmsStatus) {
             adjust(ftmsStatusSubCount);
         } else if (pCharacteristic == pFtmsControlPoint) {
-            adjust(ftmsControlSubCount);
+            if (desc != nullptr) {
+                uint16_t connId = desc->conn_handle;
+                if (active) {
+                    bool found = false;
+                    for (size_t i = 0; i < ftmsControlSubEntryCount; i++) {
+                        if (ftmsControlSubs[i].connId == connId) {
+                            ftmsControlSubs[i].subVal = subValue;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found && ftmsControlSubEntryCount < kMaxControlSubs) {
+                        ftmsControlSubs[ftmsControlSubEntryCount++] = {connId, subValue};
+                    }
+                    ftmsControlSubCount = static_cast<uint16_t>(ftmsControlSubEntryCount);
+                } else {
+                    removeControlSubLocked(connId);
+                }
+            }
         } else if (pCharacteristic == pCpsMeasurement) {
             adjust(cpsSubCount);
         } else if (pCharacteristic == pCscMeasurement) {
@@ -793,14 +893,59 @@ FitnessBLE::FitnessBLE(const PowerCurveConfig& config)
     FitnessSession::Transports transports;
     transports.indicateControlPoint = [this](const uint8_t* data, size_t len) {
         if (!_impl || !_impl->pFtmsControlPoint) return;
+        _impl->pFtmsControlPoint->setValue(const_cast<uint8_t*>(data), len);
+#if defined(CONFIG_NIMBLE_ENABLED)
+        Impl::ControlSub subs[Impl::kMaxControlSubs] = {};
+        size_t subCount = 0;
+        portENTER_CRITICAL(&_impl->mux);
+        if (_impl->activeClients > 0) {
+            subCount = _impl->ftmsControlSubEntryCount;
+            for (size_t i = 0; i < subCount; i++) {
+                subs[i] = _impl->ftmsControlSubs[i];
+            }
+        }
+        portEXIT_CRITICAL(&_impl->mux);
+
+        if (subCount == 0) {
+            return;
+        }
+
+        uint16_t attrHandle = _impl->pFtmsControlPoint->getHandle();
+        if (attrHandle == 0xFFFFU) {
+            return;
+        }
+
+        // Send non-blocking NimBLE indications/notifications directly instead of
+        // BLECharacteristic::indicate(), which blocks 1000 ms per call due to a missing
+        // m_semaphoreConfEvt.give() in Arduino-ESP32's NimBLE GAP handler.
+        for (size_t i = 0; i < subCount; i++) {
+            os_mbuf* om = ble_hs_mbuf_from_flat(data, len);
+            if (om == nullptr) {
+                if (serialLogMenu().shouldLog(LogCategory::Ble)) {
+                    Serial.println("[FTMS WARN] Out of mbufs for Control Point indicate");
+                }
+                continue;
+            }
+            int rc = 0;
+            if ((subs[i].subVal & 0x02U) != 0U) {
+                rc = ble_gatts_indicate_custom(subs[i].connId, attrHandle, om);
+            } else {
+                rc = ble_gatts_notify_custom(subs[i].connId, attrHandle, om);
+            }
+            if (rc != 0 && serialLogMenu().shouldLog(LogCategory::Ble)) {
+                Serial.printf("[FTMS WARN] Control Point indicate failed (conn=%u, rc=%d)\n",
+                              static_cast<unsigned>(subs[i].connId), rc);
+            }
+        }
+#else
         bool canIndicate = false;
         portENTER_CRITICAL(&_impl->mux);
         canIndicate = (_impl->activeClients > 0 && _impl->ftmsControlSubCount > 0);
         portEXIT_CRITICAL(&_impl->mux);
-        _impl->pFtmsControlPoint->setValue(const_cast<uint8_t*>(data), len);
         if (canIndicate) {
             _impl->pFtmsControlPoint->indicate();
         }
+#endif
     };
     transports.notifyFtmsStatus = [this](const uint8_t* data, size_t len) {
         if (!_impl || !_impl->pFtmsStatus) return;
@@ -970,9 +1115,11 @@ void FitnessBLE::update(int currentResistance, const CadenceSensor::Snapshot& ca
         return;
     }
 
-    // 2. Drain queued FTMS Control Point commands
+    // 2. Drain queued FTMS Control Point commands (bounded per loop tick so
+    //    motor safety limits and closed-loop control are never starved by BLE writes)
+    constexpr size_t kMaxControlCmdsPerUpdate = 4;
     FitnessControlQueue::Command cmd;
-    while (true) {
+    for (size_t processed = 0; processed < kMaxControlCmdsPerUpdate; processed++) {
         bool hasCmd = false;
         portENTER_CRITICAL(&_impl->mux);
         if (_impl->activeClients > 0) {
@@ -1018,6 +1165,10 @@ void FitnessBLE::onExternalResistanceOverride() {
     _session.onExternalResistanceOverride();
 }
 
+void FitnessBLE::onPhysicalResistanceChanged(int newLevel) {
+    _session.onPhysicalResistanceChanged(newLevel);
+}
+
 void FitnessBLE::onTargetResistanceChanged(ResistanceCallback cb) {
     _session.onTargetResistanceChanged(cb);
 }
@@ -1044,6 +1195,7 @@ void FitnessBLE::update(int currentResistance, const CadenceSensor::Snapshot& ca
     (void)cadenceSnap;
 }
 void FitnessBLE::onExternalResistanceOverride() { _session.onExternalResistanceOverride(); }
+void FitnessBLE::onPhysicalResistanceChanged(int newLevel) { _session.onPhysicalResistanceChanged(newLevel); }
 void FitnessBLE::onTargetResistanceChanged(ResistanceCallback cb) { _session.onTargetResistanceChanged(cb); }
 bool FitnessBLE::isConnected() const { return false; }
 
