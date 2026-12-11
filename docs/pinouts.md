@@ -117,6 +117,30 @@ For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOG
 
 ---
 
+## Overriding Pins via `platformio_override.ini`
+
+Any pin constant in [`include/pins.h`](../include/pins.h) can be overridden at compile time without editing tracked source files by adding `-D<PIN_NAME>=<value>` to `build_flags` in your local (gitignored) `platformio_override.ini` (see [`platformio_override.ini.example`](../platformio_override.ini.example)) or via `PLATFORMIO_BUILD_FLAGS`:
+
+```ini
+[platformio]
+default_envs = esp32-c6-devkitc-1
+
+[env:esp32-c6-devkitc-1]
+build_flags =
+    ; Disable unwired optional peripherals on a dev board:
+    -DFRAME_LED_PIN=-1
+    -DSCREEN_PWR_PIN=-1
+    -DBUZZER_PIN=-1
+    ; Or remap any GPIO for custom breadboard wiring:
+    ; -DPOT_PIN=2
+```
+
+- **Optional pins (`>= -1`):** `FRAME_LED_PIN`, `SCREEN_PWR_PIN`, `BUZZER_PIN`, `ENC_PIN_SW`, `PIN_PWM`, and `PIN_STBY` accept `-1` to disable the feature/pin.
+- **Required pins (`>= 0`):** `POT_PIN`, `PIN_AIN1`, `PIN_AIN2`, `ENC_PIN_A`, `ENC_PIN_B`, and `CADENCE_PIN` must be non-negative GPIO numbers (invalid values fail at compile time via `static_assert`).
+- **OTA inheritance:** `build_flags` placed under a base environment (such as `[env:esp32-c6-devkitc-1]` or `[env:seeed_xiao_esp32s3]`) are automatically inherited by its `-ota` environment.
+
+---
+
 ## Device Details
 
 ### 1. Resistance Potentiometer (`Potentiometer`)
