@@ -51,7 +51,7 @@ Connector pinouts for the `70.0 mm × 55.0 mm` carrier PCB (`hardware/echelon_ex
 | 5 | `Pin_5` | `+3V3` | `U1` `3V3` rail, `U2` `VCC` | Potentiometer excitation (`+3V3`, never `+5V`). |
 | 6 | `Pin_6` | `CADENCE` | `U1` `D0`/`GPIO 1` (`CADENCE_PIN`) | Cadence reed-switch pulse input. |
 | 7 | `Pin_7` | `GND` | Common `GND` | Cadence sensor ground return. |
-| 8 | `Pin_8` | `+12V_RAW` | `J3` Pin 1 (`VIN`), `Q1` Source | `+12V` DC power supply from bike power brick. |
+| 8 | `Pin_8` | `+12V_RAW` | `J3` Pin 1 (`VIN`), `Q1` Source, `JP2` Pin 1 | `+12V` DC power supply from bike power brick. |
 | 9 | `Pin_9` | `GND` | Common `GND` | `12V` DC power supply return ground. |
 
 ### `J2` — `Encoder_3Pin` (`1x03`, `2.54 mm` Pitch)
@@ -75,7 +75,7 @@ Connector pinouts for the `70.0 mm × 55.0 mm` carrier PCB (`hardware/echelon_ex
 
 | Pin | Symbol Pin | PCB Net | Connected To | Description |
 | --- | --- | --- | --- | --- |
-| 1 | `Pin_1` | `+12V_SCREEN` | `Q1` Drain (Pins 5–8), `D3` Cathode | Switched `+12V` display power output (up to `3 A` continuous; soft-started via `Q1`/`C12`; OFF in standby/reset). |
+| 1 | `Pin_1` | `+12V_SCREEN` | `Q1` Drain (Pins 5–8), `JP2` Pin 2, `D3` Cathode | Switched `+12V` display power output (up to `3 A` continuous; soft-started via `Q1`/`C12`; OFF in standby/reset). Bridge `JP2` for unswitched always-on `+12V_RAW`. |
 | 2 | `Pin_2` | `GND` | Common `GND` | Display ground return (solidly tied to carrier ground plane). |
 
 ### `J5` — `Frame_LED_2Pin` (`1x02`, `2.54 mm` Pitch)
@@ -110,7 +110,7 @@ For the 12V-to-5V buck regulator, split-rail isolation (`+5V_MOTOR` vs. `+5V_LOG
 | `D4` | `GPIO 5` | `ENC_PIN_A` | Rotary Encoder | Phase A (`CLK`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `D5` | `GPIO 6` | `ENC_PIN_B` | Rotary Encoder | Phase B (`DT`) | `INPUT_PULLUP` | Hardware interrupt (`CHANGE`) |
 | `D6` | `GPIO 43` | `BUZZER_PIN` | Wake Piezo Buzzer (`BZ1`) | Passive Piezo (`tone()`) | `OUTPUT` | Drives `BZ1` via `R9` (`100 Ω`) for boot/wake chimes; faint click on cold power-on |
-| `D7` | `GPIO 44` | `SCREEN_PWR_PIN` | Switched 12V Screen Output (`J4`) | High-Side Switch Enable | `OUTPUT` | Active `HIGH` enables `Q2`/`Q1` (`+12V_SCREEN` on `J4` Pin 1); `R7` (`100 kΩ`) pull-down keeps OFF on reset; see [`docs/hardware_design.md`](hardware_design.md) |
+| `D7` | `GPIO 44` | `SCREEN_PWR_PIN` | Switched 12V Screen Output (`J4`) | High-Side Switch Enable | `OUTPUT` | Active `HIGH` enables `Q2`/`Q1` (`+12V_SCREEN` on `J4` Pin 1); `R7` (`100 kΩ`) pull-down keeps OFF on reset; no effect when `JP2` is bridged (can be set to `-1` in `platformio_override.ini`); see [`docs/hardware_design.md`](hardware_design.md) |
 | `D8` | `GPIO 7` | `PIN_AIN2` | Resistance Motor Driver | `AIN2` | `OUTPUT` | Active `HIGH` for Reverse (decreases Pot ADC) |
 | `D9` | `GPIO 8` | `PIN_AIN1` | Resistance Motor Driver | `AIN1` | `OUTPUT` | Active `HIGH` for Forward (increases Pot ADC) |
 | `D10` | `GPIO 9` | `PIN_STBY` | Resistance Motor Driver | `STBY` | `OUTPUT` | Drive `HIGH` (3.3V) to enable H-bridge; `LOW` (0V) to standby when idle |

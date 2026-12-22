@@ -70,9 +70,20 @@ The controller PCB SHALL switch `+12V_RAW` onto `+12V_SCREEN` using a high-side 
 - **WHEN** firmware drives `D7`/`GPIO 44` `LOW` to cut power to a cabled display load
 - **THEN** catch Schottky diode `D3` (cathode to `+12V_SCREEN`, anode to `GND`) clamps negative inductive voltage undershoot on `+12V_SCREEN`
 
+### Requirement: Bypass solder bridge for switched 12V screen power
+The controller PCB SHALL provide a normally-open 2-pad solder jumper (`JP2`) in parallel with high-side switch `Q1` connecting `+12V_RAW` (Pad 1) to `+12V_SCREEN` (Pad 2), allowing builders to permanently bypass the switched `12 V` screen power stage (`Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`) with a solder bridge when switched display power is not required.
+
+#### Scenario: Normal switched 12V operation with JP2 open
+- **WHEN** `JP2` is left open (default fabricated state) and the switching stage (`Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`) is populated
+- **THEN** `+12V_SCREEN` at `J4` Pin 1 is controlled solely by `Q1` via `D7`/`GPIO 44` (`SCREEN_PWR`) with boot-off safety and soft-start inrush limiting
+
+#### Scenario: Bypassing the 12V switching feature with JP2 bridged
+- **WHEN** `JP2` is bridged with solder (with `Q1`, `Q2`, `R4`–`R7`, `C12`, and `D3` optionally left unpopulated / DNP)
+- **THEN** `+12V_RAW` connects directly to `+12V_SCREEN` at `J4` Pin 1, keeping the display continuously powered whenever `12 V` is applied regardless of `D7`/`GPIO 44` (`SCREEN_PWR`) state
+
 ### Requirement: Switched 12V power routing, analog isolation, and BOM documentation
-The controller PCB SHALL route `+12V_RAW`, `Q1` source/drain, and `+12V_SCREEN` to `J4` Pin 1 with wide copper pours or traces (`>= 1.5 mm` on `1 oz` copper) isolated from analog and sensor signals (`POT_WIPER`, `ENC_A`/`ENC_B`, `CADENCE`), and repository BOM and hardware docs (`hardware/BOM.csv`, `docs/hardware_design.md`, `docs/pinouts.md`) SHALL document `J4`, `Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`, and `D7`/`GPIO 44`.
+The controller PCB SHALL route `+12V_RAW`, `Q1` source/drain, `JP2` Pads 1–2, and `+12V_SCREEN` to `J4` Pin 1 with wide copper pours or traces (`>= 1.5 mm` on `1 oz` copper) isolated from analog and sensor signals (`POT_WIPER`, `ENC_A`/`ENC_B`, `CADENCE`), and repository BOM and hardware docs (`hardware/BOM.csv`, `docs/hardware_design.md`, `docs/pinouts.md`) SHALL document `J4`, `JP2`, `Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`, and `D7`/`GPIO 44`.
 
 #### Scenario: Inspecting carrier PCB layout and BOM for the switched 12V stage
 - **WHEN** the carrier PCB layout, `hardware/BOM.csv`, `docs/hardware_design.md`, and `docs/pinouts.md` are reviewed
-- **THEN** the `+12V_RAW -> Q1 -> +12V_SCREEN -> J4` path uses `>= 1.5 mm` copper kept away from `POT_WIPER`/encoder/cadence traces, and every added RefDes maps to its exact MPN, package, rating, and role
+- **THEN** both the `+12V_RAW -> Q1 -> +12V_SCREEN -> J4` path and the `+12V_RAW -> JP2 -> +12V_SCREEN -> J4` bypass path use `>= 1.5 mm` copper kept away from `POT_WIPER`/encoder/cadence traces, and every RefDes (including `JP2` as an open-by-default DNP solder jumper) maps to its exact MPN, package, rating, and role

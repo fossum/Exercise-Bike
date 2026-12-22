@@ -70,31 +70,35 @@ The `AP63300QWU-7` (TSOT-23-6, 3.8V–32V input, 3A continuous output, 500 kHz P
 
 ---
 
-## Switched 12V Screen Power Stage (`J4`, `Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`)
+## Switched 12V Screen Power Stage (`J4`, `JP2`, `Q1`, `Q2`, `R4`–`R7`, `C12`, `D3`)
 
-The main controller carrier breaks out a switchable `12V` display passthrough on **`J4`** (`1×2`, `2.54mm` pitch vertical JST-compatible header: `Pin 1 = +12V_SCREEN`, `Pin 2 = GND`, up to `3A` continuous) controlled by **`GPIO 18`** (`SCREEN_PWR_PIN`).
+The main controller carrier breaks out a switchable `12V` display passthrough on **`J4`** (`1×2`, `2.54mm` pitch vertical JST-compatible header: `Pin 1 = +12V_SCREEN`, `Pin 2 = GND`, up to `3A` continuous) controlled by **`D7`/`GPIO 44`** (`SCREEN_PWR_PIN`). An open-by-default 2-pad solder bridge (**`JP2`**) sits in parallel with `Q1` so builders can bypass the switching stage if switched display power is not needed.
 
 ```text
                        +12V_RAW (from J1 Pin 8, >= 1.5mm copper pour)
                           |
-              +-----------+--------------------+
-              |                                |
-          [ R4: 100k ]                       [ S ] (Pins 1-3)
-              |                                |
-              +----[ C12: 100nF 50V ]----------+  Q1: SI4435DDY-T1-GE3 (SO-8)
-              |                                |      (-30V, 11.4A, <=24mOhm, Vgs=+-20V)
-              +----[ G ] (Pin 4)---------------+
-              |                                |
-         [ R5: 22k ]                         [ D ] (Pins 5-8)
-              |                                |
-              |                                +-------+------> +12V_SCREEN (>= 1.5mm pour)
+              +-----------+--------------------+------------------------+
+              |                                |                        |
+          [ R4: 100k ]                       [ S ] (Pins 1-3)           |
+              |                                |                [ JP2: Open (DNP) ]
+              +----[ C12: 100nF 50V ]----------+  Q1: SI4435DDY   (Bridge to bypass
+              |                                |      (SO-8)       switching stage)
+              +----[ G ] (Pin 4)---------------+                        |
+              |                                |                        |
+         [ R5: 22k ]                         [ D ] (Pins 5-8)           |
+              |                                |                        |
+              |                                +-------+----------------+---> +12V_SCREEN (>= 1.5mm pour)
             [ D ]                                      |             |
-  GPIO 18 --[ R6: 1k ]--[ G ] Q2: BSS138-7-F       [ D3: 1N5819 ]    +--> J4 Pin 1 (+12V_SCREEN)
-      |                 [ S ] (SOT-23-3)             (cathode up)         J4 Pin 2 (GND)
-  [ R7: 100k ]            |                            |
-      |                   |                            |
-     GND                 GND                          GND
+D7/GPIO 44 --[ R6: 1k ]--[ G ] Q2: BSS138-7-F      [ D3: 1N5819 ]    +--> J4 Pin 1 (+12V_SCREEN)
+      |                  [ S ] (SOT-23-3)            (cathode up)         J4 Pin 2 (GND)
+  [ R7: 100k ]             |                           |
+      |                    |                           |
+     GND                  GND                         GND
 ```
+
+- **Bypass Option (`JP2`, open by default):**
+  - **Switched build (`JP2` OPEN — default):** Populate `Q1`, `Q2`, `R4`–`R7`, `C12`, and `D3`. `D7`/`GPIO 44` controls display power with boot-off safety and soft-start inrush limiting.
+  - **Always-on / bypassed build (`JP2` BRIDGED):** Solder-bridge `JP2` (`+12V_RAW` ↔ `+12V_SCREEN`). Switching stage parts (`Q1`, `Q2`, `R4`–`R7`, `C12`, and optionally `D3`) may be left unpopulated (**DNP**) to reduce assembly complexity and BOM cost. Note that bypassing `Q1` removes soft-start inrush limiting, and `D7`/`GPIO 44` (`SCREEN_PWR_PIN`) has no effect on display power (`D3` may still be populated if the display harness exhibits inductive turn-off transients).
 
 - **High-Side Solid-Ground Switching (`Q1`, `Q2`):** Switching the high-side `+12V` rail with `Q1` (`SI4435DDY-T1-GE3`, alt `FDS6679AZ`) keeps display `GND` (`J4` Pin 2) solidly tied to the carrier ground plane at all times. At `3A` continuous load, conduction loss is $P = 3^2 \times 0.024\text{ }\Omega = 0.22\text{ W}$ (cool to the touch on SO-8 with no heatsink).
 - **Gate Divider & Soft-Start Inrush Limiting (`R4`, `R5`, `C12`):** When `Q2` (`BSS138-7-F`, logic-level `V_GS(th) <= 1.5V`) pulls `R5` to `GND`, `R4`/`R5` (`100kΩ`/`22kΩ`) drive `Q1` to $V_{GS} \approx -9.84\text{ V}$ (well inside `±20V` absolute max). Capacitor `C12` (`100nF` 50V X7R across `Q1` S–G) forms an RC ramp ($\tau_{\text{on}} = (R_4 \parallel R_5) \cdot C_{12} \approx 1.8\text{ ms}$, producing a `~2–5 ms` output rise) that limits capacitive tablet inrush so `+12V_RAW` does not sag and brown out the MCU.
@@ -113,7 +117,7 @@ Both `ap63300_5v_breakout.kicad_pcb` and `echelon_ex5s_controller.kicad_pcb` enf
 
 1. **Hot-Loop Minimization (Breakout):** `C1` (`10µF` 50V) placed within `< 2mm` of `U3` Pin 3 (`VIN`) and Pin 4 (`GND`).
 2. **Ground Plane Integrity (Both Boards):** Uninterrupted bottom-layer (`B.Cu`) solid ground pour with multiple GND stitching vias adjacent to `U3` Pin 4 and `C1`/`C2A`/`C2B`/`C10`/`C11` ground pads on the breakout, plus stitching vias and wide `B.Cu` ground return between `J1` Pin 9, `J4` Pin 2, `D3`, `Q2`, and `R7` on the carrier.
-3. **3A Current Handling & EMI Control:** Wide copper pours/traces (`≥ 1.5mm` width on `1 oz` copper) for `VIN`, `+12V_PROT`, `SW`, `VOUT`, `+5V_MOTOR`, and the carrier's `+12V_RAW → Q1 → +12V_SCREEN → J4` switched display path, while keeping the `SW` node area compact to minimize radiated EMI.
+3. **3A Current Handling & EMI Control:** Wide copper pours/traces (`≥ 1.5mm` width on `1 oz` copper) for `VIN`, `+12V_PROT`, `SW`, `VOUT`, `+5V_MOTOR`, and both the carrier's `+12V_RAW → Q1 → +12V_SCREEN → J4` switched path and the `+12V_RAW → JP2 → +12V_SCREEN → J4` bypass path (with `1.0 mm` in-pad tie stubs strictly inside `JP2`'s `1.0 × 1.5 mm` pads to preserve the `0.30 mm` inter-pad gap), while keeping the `SW` node area compact to minimize radiated EMI.
 4. **Analog & Sensor Isolation (Carrier):** `POT_WIPER` (`GPIO 2`), `ENC_A`/`ENC_B` (`GPIO 6`/`GPIO 5`), and `CADENCE` (`GPIO 4`) routed away from the regulator module socket (`J3`), the switched `12V` power zone (`Q1`, `Q2`, `J4`), and high-current `+12V_RAW`/`+12V_SCREEN`/`+5V_MOTOR` paths to prevent inductive coupling into 12-bit ADC readings and interrupt inputs.
 
 ---
@@ -161,6 +165,7 @@ Full CSV: [`hardware/BOM.csv`](../hardware/BOM.csv) · DigiKey myLists: [Main Co
 | `C5, C6` | Local Rail Bulk Capacitors | `EEU-FK1E471` (Panasonic) | Radial TH (8×15mm) | 470µF, 25V Low-ESR (`C5` at TB6612 `VM`, `C6` at ESP32 `5V`) | 2 |
 | `C7, C8, C9` | High-Freq Decoupling Caps | `K104K15X7RF53L2` (`BC3324-ND`) | Radial TH (2.5mm LS) | 100nF, 50V, X7R (`C7` `VM`, `C8` ESP32 `5V`, `C9` `POT_WIPER` ADC) | 3 |
 | `J4` | 2-Pin Switched 12V Screen Header | Generic 1×2 2.54mm JST-Compatible Header | PinHeader 1×02 | Switched 12V display passthrough (`1=+12V_SCREEN`, `2=GND`; up to 3A) | 1 |
+| `JP2` | 12V Switch Bypass Bridge | PCB Solder Jumper (Open, DNP) | SolderJumper 2-Pad | Bridge `+12V_RAW` ↔ `+12V_SCREEN` to bypass `Q1` (allows `Q1`/`Q2`/`R4`–`R7`/`C12`/`D3` DNP) | 1 |
 | `Q1` | High-Side P-Channel MOSFET | `SI4435DDY-T1-GE3` (alt: `FDS6679AZ`) | SO-8 (8-SOIC) | -30V, -11.4A ($T_C$), $V_{GS(\max)}=\pm 20\text{ V}$, $\le 24\text{ m}\Omega$ @ -10V | 1 |
 | `Q2` | Low-Side N-Channel Gate Driver | `BSS138LT1G` (onsemi) | SOT-23-3 | 50V, 200mA, $V_{GS(\text{th})} \le 1.5\text{ V}$ (3.3V `D7`/`GPIO 44` level shifter) | 1 |
 | `R4, R7` | Pull-Up / Boot-Off Pull-Down Resistors | `CRCW0805100KFKEA` | 0805 | 100kΩ, 1% (`R4`: `Q1` gate pull-up; `R7`: `Q2` boot-off pull-down) | 2 |

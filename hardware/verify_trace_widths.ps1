@@ -357,20 +357,24 @@ function Test-EndToEndWidth {
 
 # 6. High-current end-to-end path specifications for the controller carrier PCB
 $requiredPaths = @(
-    @{ Net = "/+12V_RAW";    From = "J1.8"; To = "J3.1"; Min = 1.5 },
-    @{ Net = "/+12V_RAW";    From = "J1.8"; To = "Q1.1"; Min = 1.5 },
-    @{ Net = "/+12V_RAW";    From = "J1.8"; To = "Q1.2"; Min = 1.5 },
-    @{ Net = "/+12V_RAW";    From = "J1.8"; To = "Q1.3"; Min = 1.5 },
-    @{ Net = "/+12V_SCREEN"; From = "Q1.5"; To = "J4.1"; Min = 1.5 },
-    @{ Net = "/+12V_SCREEN"; From = "Q1.6"; To = "J4.1"; Min = 1.5 },
-    @{ Net = "/+12V_SCREEN"; From = "Q1.7"; To = "J4.1"; Min = 1.5 },
-    @{ Net = "/+12V_SCREEN"; From = "Q1.8"; To = "J4.1"; Min = 1.5 },
-    @{ Net = "/+12V_SCREEN"; From = "Q1.5"; To = "D3.1"; Min = 1.5 },
-    @{ Net = "/+5V_MOTOR";   From = "J3.3"; To = "C5.1"; Min = 1.5 },
-    @{ Net = "/+5V_MOTOR";   From = "J3.3"; To = "C7.1"; Min = 1.5 },
-    @{ Net = "/+5V_MOTOR";   From = "J3.3"; To = "U2.1"; Min = 1.5 },
-    @{ Net = "/MOTOR_A_POS"; From = "U2.7"; To = "J1.1"; Min = 1.5 },
-    @{ Net = "/MOTOR_A_NEG"; From = "U2.8"; To = "J1.2"; Min = 1.5 }
+    @{ Net = "/+12V_RAW";    From = "J1.8";  To = "J3.1";  Min = 1.5 },
+    @{ Net = "/+12V_RAW";    From = "J1.8";  To = "Q1.1";  Min = 1.5 },
+    @{ Net = "/+12V_RAW";    From = "J1.8";  To = "Q1.2";  Min = 1.5 },
+    @{ Net = "/+12V_RAW";    From = "J1.8";  To = "Q1.3";  Min = 1.5 },
+    # JP2 uses 1.0mm in-pad tie stubs (0.5mm long, strictly inside the 1.0x1.5mm SMD pads)
+    # to preserve the 0.30mm inter-pad gap; full 1.5mm copper runs to/from the pad outer edges.
+    @{ Net = "/+12V_RAW";    From = "J1.8";  To = "JP2.1"; Min = 1.0 },
+    @{ Net = "/+12V_SCREEN"; From = "JP2.2"; To = "J4.1";  Min = 1.0 },
+    @{ Net = "/+12V_SCREEN"; From = "Q1.5";  To = "J4.1";  Min = 1.5 },
+    @{ Net = "/+12V_SCREEN"; From = "Q1.6";  To = "J4.1";  Min = 1.5 },
+    @{ Net = "/+12V_SCREEN"; From = "Q1.7";  To = "J4.1";  Min = 1.5 },
+    @{ Net = "/+12V_SCREEN"; From = "Q1.8";  To = "J4.1";  Min = 1.5 },
+    @{ Net = "/+12V_SCREEN"; From = "Q1.5";  To = "D3.1";  Min = 1.5 },
+    @{ Net = "/+5V_MOTOR";   From = "J3.3";  To = "C5.1";  Min = 1.5 },
+    @{ Net = "/+5V_MOTOR";   From = "J3.3";  To = "C7.1";  Min = 1.5 },
+    @{ Net = "/+5V_MOTOR";   From = "J3.3";  To = "U2.1";  Min = 1.5 },
+    @{ Net = "/MOTOR_A_POS"; From = "U2.7";  To = "J1.1";  Min = 1.5 },
+    @{ Net = "/MOTOR_A_NEG"; From = "U2.8";  To = "J1.2";  Min = 1.5 }
 )
 
 Write-Host "Verifying end-to-end trace widths and overlaps in $PcbPath ..."
