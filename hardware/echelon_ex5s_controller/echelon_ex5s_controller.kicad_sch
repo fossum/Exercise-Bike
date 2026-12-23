@@ -995,7 +995,7 @@
 				)
 			)
 			(property "Value" "Adafruit_TB6612"
-				(at 0 -15.24 0)
+				(at 0 -22.86 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -1040,7 +1040,7 @@
 			(symbol "TB6612FNG_Module_0_1"
 				(rectangle
 					(start -7.62 12.7)
-					(end 7.62 -12.7)
+					(end 7.62 -20.32)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -1206,6 +1206,96 @@
 						)
 					)
 					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -10.16 -12.7 0)
+					(length 2.54)
+					(name "PWMB"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "MP6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -10.16 -15.24 0)
+					(length 2.54)
+					(name "BIN2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "MP5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -10.16 -17.78 0)
+					(length 2.54)
+					(name "BIN1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "MP4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 10.16 -12.7 180)
+					(length 2.54)
+					(name "BO1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "MP2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 10.16 -15.24 180)
+					(length 2.54)
+					(name "BO2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "MP1"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1451,6 +1541,164 @@
 					(at 0 -3.81 90)
 					(length 2.794)
 					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:C_Polarized_US"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C_Polarized_US"
+				(at 0.635 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Polarized capacitor, US symbol"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_Polarized_US_0_1"
+				(polyline
+					(pts
+						(xy -2.032 0.762) (xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -2.032 -1.27)
+					(mid 0 -0.635)
+					(end 2.032 -1.27)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.778 1.651) (xy -1.016 1.651)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.397 2.032) (xy -1.397 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_Polarized_US_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 3.048)
+					(name "+"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 3.175)
+					(name "-"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4392,7 +4640,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C")
+		(lib_id "Device:C_Polarized_US")
 		(at 231.14 63.5 0)
 		(unit 1)
 		(body_style 1)
@@ -5114,7 +5362,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C")
+		(lib_id "Device:C_Polarized_US")
 		(at 83.82 106.68 0)
 		(unit 1)
 		(body_style 1)
@@ -6410,6 +6658,21 @@
 		(pin "9"
 			(uuid "c210dec7-deeb-5d26-8afa-b5a0dd878521")
 		)
+		(pin "MP6"
+			(uuid "a1b2c3d4-1111-4000-8000-000000000001")
+		)
+		(pin "MP5"
+			(uuid "a1b2c3d4-1111-4000-8000-000000000002")
+		)
+		(pin "MP4"
+			(uuid "a1b2c3d4-1111-4000-8000-000000000003")
+		)
+		(pin "MP2"
+			(uuid "a1b2c3d4-1111-4000-8000-000000000004")
+		)
+		(pin "MP1"
+			(uuid "a1b2c3d4-1111-4000-8000-000000000005")
+		)
 		(instances
 			(project "echelon_ex5s_controller"
 				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
@@ -6418,6 +6681,26 @@
 				)
 			)
 		)
+	)
+	(no_connect
+		(at 114.3 142.24)
+		(uuid "b1b2c3d4-2222-4000-8000-000000000001")
+	)
+	(no_connect
+		(at 114.3 144.78)
+		(uuid "b1b2c3d4-2222-4000-8000-000000000002")
+	)
+	(no_connect
+		(at 114.3 147.32)
+		(uuid "b1b2c3d4-2222-4000-8000-000000000003")
+	)
+	(no_connect
+		(at 134.62 142.24)
+		(uuid "b1b2c3d4-2222-4000-8000-000000000004")
+	)
+	(no_connect
+		(at 134.62 144.78)
+		(uuid "b1b2c3d4-2222-4000-8000-000000000005")
 	)
 	(symbol
 		(lib_id "Device:C")
