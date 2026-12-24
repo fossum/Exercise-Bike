@@ -17,13 +17,13 @@ The controller carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_contr
 - **WHEN** non-polarized ceramic capacitors (`C7`, `C8`, `C9`, `C12`) on `echelon_ex5s_controller.kicad_pcb` are inspected
 - **THEN** no polarity markings are required because they are bidirectional ceramic capacitors
 
-### Requirement: Silkscreen Pin 1 and orientation indicators on keyed ICs, transistors, and headers
-The controller carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb`) and `Project_Footprints.pretty/` SHALL display unambiguous front-silkscreen (`F.SilkS`) Pin 1 or orientation markers on every IC, module, transistor (`U1`, `U2`, `Q1`, `Q2`), and pin header (`J1`–`J5`), remaining clear of pads and legible after component installation.
+### Requirement: Silkscreen orientation indicators on keyed ICs, transistors, and XH connectors
+The controller carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb`) and `Project_Footprints.pretty/` SHALL display unambiguous front-silkscreen (`F.SilkS`) Pin 1 markers on every IC, module, and transistor (`U1`, `U2`, `Q1`, `Q2`), and locking-tab indicators on the XH-style shrouded connectors (`J1`, `J2`, `J4`, `J5`, and `JST_XH_*`), remaining clear of pads and legible after component installation.
 
 #### Scenario: Identifying Pin 1 and orientation on modules and semiconductors
 - **WHEN** `U1` (`Seeed_XIAO_ESP32S3`), `U2` (`Adafruit_TB6612`), `Q1` (`SI4435DDY`, `SOIC-8`), and `Q2` (`BSS138`, `SOT-23`) are inspected on `F.SilkS`
-- **THEN** each footprint includes a Pin 1 marker (dot, triangle, or notch) positioned outside the pad/body area near `Pad 1` (and `U1` marks the USB-C end on `F.SilkS`)
+- **THEN** each footprint includes a Pin 1 dot positioned outside the pad/body area near `Pad 1` (and `U1` retains its `USB-C` label on `F.SilkS`)
 
-#### Scenario: Identifying Pin 1 on vertical harness and module headers
-- **WHEN** `J1` (`1x09`), `J2` (`1x03`), `J3` (`1x04`), `J4` (`1x02`), and `J5` (`1x02`) are inspected on `F.SilkS`
-- **THEN** each header footprint includes a visible Pin 1 marker outside its body outline adjacent to `Pad 1`
+#### Scenario: Identifying locking-tab orientation on XH-style connectors
+- **WHEN** `J1` (`1x09`), `J2` (`1x03`), `J4` (`1x02`), and `J5` (`1x02`) (and `JST_XH_*` library footprints) are inspected on `F.SilkS`
+- **THEN** each footprint displays an inward locking-tab bracket on the wide (`y = +3.4 mm`) front/latch wall (`J1` twin brackets; `J2`/`J4`/`J5` centered bracket) with no Pin 1 dot required, and the non-XH `J3` regulator socket requires neither a dot nor a tab indicator
