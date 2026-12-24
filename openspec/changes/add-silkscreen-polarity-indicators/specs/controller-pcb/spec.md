@@ -26,4 +26,4 @@ The controller carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_contr
 
 #### Scenario: Identifying locking-tab orientation on XH-style connectors
 - **WHEN** `J1` (`1x09`), `J2` (`1x03`), `J4` (`1x02`), and `J5` (`1x02`) (and `JST_XH_*` library footprints) are inspected on `F.SilkS`
-- **THEN** each footprint displays an inward locking-tab bracket on the wide (`y = +3.4 mm`) front/latch wall (`J1` twin brackets; `J2`/`J4`/`J5` centered bracket) with no Pin 1 dot required, and the non-XH `J3` regulator socket requires neither a dot nor a tab indicator
+- **THEN** each displays an inward locking-tab bracket on its mating latch wall with no Pin 1 dot required: `J1` twin brackets on local `y = +3.4 mm` (left / inward), `J2` centered bracket on local `y = -2.35 mm` (right / inward, matching `PinHeader_1x03_P2.54mm_Vertical.kicad_mod`), `J4` centered bracket on local `y = -2.35 mm` (top / inward), and `J5` centered bracket on local `y = +3.4 mm` (left / board edge, matching `PinHeader_1x02_P2.54mm_Vertical.kicad_mod`); the non-XH `J3` regulator socket requires neither a dot nor a tab indicator
