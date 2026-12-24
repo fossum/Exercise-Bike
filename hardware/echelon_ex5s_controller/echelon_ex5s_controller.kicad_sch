@@ -712,7 +712,7 @@
 			(symbol "Seeed_XIAO_ESP32S3_0_1"
 				(rectangle
 					(start -10.16 12.7)
-					(end 10.16 -12.7)
+					(end 10.16 -27.94)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -968,6 +968,204 @@
 						)
 					)
 					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -15.24 0)
+					(length 2.54)
+					(name "MTDI"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "15"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -17.78 0)
+					(length 2.54)
+					(name "MTDO"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "16"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -20.32 0)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "17"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -22.86 0)
+					(length 2.54)
+					(name "GND_PAD"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "18"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -25.4 0)
+					(length 2.54)
+					(name "MTMS"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "19"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -15.24 180)
+					(length 2.54)
+					(name "MTCK"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "20"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -17.78 180)
+					(length 2.54)
+					(name "USB_DN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "21"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -20.32 180)
+					(length 2.54)
+					(name "USB_DP"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "22"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -22.86 180)
+					(length 2.54)
+					(name "VBAT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "23"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -25.4 180)
+					(length 2.54)
+					(name "GND_BAT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "24"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -30.48 90)
+					(length 2.54)
+					(name "GND_TH"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "25"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4683,7 +4881,7 @@
 			)
 		)
 		(property "Value" "Seeed_XIAO_ESP32S3"
-			(at 208.28 144.78 0)
+			(at 208.28 162.56 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4777,6 +4975,39 @@
 		)
 		(pin "14"
 			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee0")
+		)
+		(pin "15"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee1")
+		)
+		(pin "16"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee2")
+		)
+		(pin "17"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee3")
+		)
+		(pin "18"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee4")
+		)
+		(pin "19"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee5")
+		)
+		(pin "20"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee6")
+		)
+		(pin "21"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee7")
+		)
+		(pin "22"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee8")
+		)
+		(pin "23"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee9")
+		)
+		(pin "24"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117eea")
+		)
+		(pin "25"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117eeb")
 		)
 		(instances
 			(project "echelon_ex5s_controller"
@@ -6706,6 +6937,50 @@
 				)
 			)
 		)
+	)
+	(no_connect
+		(at 195.58 144.78)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f01")
+	)
+	(no_connect
+		(at 195.58 147.32)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f02")
+	)
+	(no_connect
+		(at 195.58 149.86)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f03")
+	)
+	(no_connect
+		(at 195.58 152.4)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f04")
+	)
+	(no_connect
+		(at 195.58 154.94)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f05")
+	)
+	(no_connect
+		(at 220.98 144.78)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f06")
+	)
+	(no_connect
+		(at 220.98 147.32)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f07")
+	)
+	(no_connect
+		(at 220.98 149.86)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f08")
+	)
+	(no_connect
+		(at 220.98 152.4)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f09")
+	)
+	(no_connect
+		(at 220.98 154.94)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f0a")
+	)
+	(no_connect
+		(at 208.28 160.02)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f0b")
 	)
 	(sheet_instances
 		(path "/"
