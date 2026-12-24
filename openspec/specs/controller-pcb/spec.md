@@ -117,3 +117,14 @@ The controller carrier PCB (`hardware/echelon_ex5s_controller/echelon_ex5s_contr
 #### Scenario: Identifying locking-tab orientation on XH-style connectors
 - **WHEN** `J1` (`1x09`), `J2` (`1x03`), `J4` (`1x02`), and `J5` (`1x02`) (and `JST_XH_*` library footprints) are inspected on `F.SilkS`
 - **THEN** each displays an inward locking-tab bracket on its mating latch wall with no Pin 1 dot required: `J1` twin brackets on local `y = +3.4 mm` (left / inward), `J2` centered bracket on local `y = -2.35 mm` (right / inward, matching `PinHeader_1x03_P2.54mm_Vertical.kicad_mod`), `J4` centered bracket on local `y = -2.35 mm` (top / inward), and `J5` centered bracket on local `y = +3.4 mm` (left / board edge, matching `PinHeader_1x02_P2.54mm_Vertical.kicad_mod`); the non-XH `J3` regulator socket requires neither a dot nor a tab indicator
+
+### Requirement: Non-overlapping front silkscreen text and graphics
+All front-silkscreen (`F.SilkS`) reference designators, connector/jumper labels, polarity markings, and component outlines on `hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb` SHALL NOT overlap each other, maintaining at least the board setup minimum silkscreen clearance (`0.10 mm`) with zero `silk_overlap` DRC violations.
+
+#### Scenario: Verifying zero silkscreen-to-silkscreen overlaps via KiCad DRC
+- **WHEN** `kicad-cli pcb drc` is run on `hardware/echelon_ex5s_controller/echelon_ex5s_controller.kicad_pcb`
+- **THEN** the DRC report contains `0` `silk_overlap` violations across all `F.SilkS` reference designators, `gr_text` labels (`1:VIN 2:GND 3:5V 4:MCU`, `12V BYPASS`, `12V SCR +/-`), and footprint outlines (`BZ1`, `C5`, `C6`, `J3`, `JP2`)
+
+#### Scenario: Verifying silkscreen legibility in top-side 3D render
+- **WHEN** `kicad-cli pcb render --side top` is inspected visually
+- **THEN** every reference designator (`J3`, `JP2`, `C6`) and functional label (`1:VIN 2:GND 3:5V 4:MCU`, `12V BYPASS`, `12V SCR +/-`) is unobstructed by adjacent silkscreen text or component outlines
