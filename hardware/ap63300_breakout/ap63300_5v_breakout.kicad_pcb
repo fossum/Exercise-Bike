@@ -380,6 +380,37 @@
 			(layer "F.Fab")
 			(uuid "1d88e596-4e96-5a8b-97d0-3073ac318e40")
 		)
+		(fp_rect
+			(start -4.87 -2.77)
+			(end 4.87 2.77)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "c979b2fc-1fe4-5998-9428-f5686e1bad1d")
+		)
+		(fp_line
+			(start -3.6 -2.77)
+			(end -3.6 2.77)
+			(stroke
+				(width 0.35)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "69ce65ce-03fa-51bc-8108-e15676e439ed")
+		)
+		(fp_line
+			(start -3.1 -2.77)
+			(end -3.1 2.77)
+			(stroke
+				(width 0.25)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "5aa8c950-836d-5ec0-8f42-595e3691620d")
+		)
 		(pad "1" thru_hole rect
 			(at -6.35 0)
 			(size 2.4 2.4)
@@ -596,6 +627,47 @@
 			(fill no)
 			(layer "F.Fab")
 			(uuid "6b218723-e26b-5b8e-9caf-d4f8f6031050")
+		)
+		(fp_rect
+			(start -2.72 -1.47)
+			(end 2.72 1.47)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "e2fb33c1-934f-5adf-b859-47ee8a212644")
+		)
+		(fp_line
+			(start -1.8 -1.47)
+			(end -1.8 1.47)
+			(stroke
+				(width 0.25)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "d7433892-91ef-5055-99b8-d7db7b0ec174")
+		)
+		(fp_line
+			(start -3.8 0)
+			(end -2.72 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "71ad9ca7-5fb7-5584-9ff2-78f7926e3ae4")
+		)
+		(fp_line
+			(start 2.72 0)
+			(end 3.8 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "5297b9d1-3dc1-5e95-a81a-050d847d591d")
 		)
 		(pad "1" thru_hole rect
 			(at -5.08 0 90)
@@ -1260,6 +1332,37 @@
 			(fill no)
 			(layer "F.Fab")
 			(uuid "0d905604-2ace-542c-b0ab-897eebe7d84c")
+		)
+		(fp_line
+			(start -0.8 -1.57)
+			(end 0.8 -1.57)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "52ee7a14-f8a1-5cbc-87bc-f88449460b32")
+		)
+		(fp_line
+			(start -0.8 1.57)
+			(end 0.8 1.57)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "e53feca7-3521-5c44-b27f-352af10a754c")
+		)
+		(fp_circle
+			(center -2.3 -0.95)
+			(end -2.1 -0.95)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill yes)
+			(layer "F.SilkS")
+			(uuid "a214b9ab-871f-5c8d-89d5-490e03a49c8e")
 		)
 		(pad "1" smd roundrect
 			(at -1.3 -0.95)

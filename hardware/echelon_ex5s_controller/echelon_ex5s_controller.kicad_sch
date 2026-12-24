@@ -12,6 +12,7 @@
 		(comment 2 "JP1 (open by default): bridge Pin 3 <-> Pin 4 ONLY when using a standard 3-pin 12V-to-5V regulator on Pins 1-3")
 		(comment 3 "70x55mm board, 62x48mm 2.5mm NPTH H1-H4; XIAO S3 (8MB); J4 Switched 12V (D7/GPIO44); J5+R8(100R) Frame LED (D1/GPIO2)")
 		(comment 4 "J4 (1x2 2.54mm JST-compatible): 1=+12V_SCREEN, 2=GND via Q1 (SI4435DDY) + Q2 (BSS138) soft-start switch on GPIO18 (SCREEN_PWR)")
+		(comment 5 "JP2 (open by default): bridge +12V_RAW <-> +12V_SCREEN for always-on 12V passthrough to J4 (bypasses Q1/D7)")
 	)
 	(lib_symbols
 		(symbol "Connector:Conn_01x02_Pin"
@@ -712,7 +713,7 @@
 			(symbol "Seeed_XIAO_ESP32S3_0_1"
 				(rectangle
 					(start -10.16 12.7)
-					(end 10.16 -12.7)
+					(end 10.16 -27.94)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -968,6 +969,204 @@
 						)
 					)
 					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -15.24 0)
+					(length 2.54)
+					(name "MTDI"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "15"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -17.78 0)
+					(length 2.54)
+					(name "MTDO"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "16"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -20.32 0)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "17"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -22.86 0)
+					(length 2.54)
+					(name "GND_PAD"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "18"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -25.4 0)
+					(length 2.54)
+					(name "MTMS"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "19"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -15.24 180)
+					(length 2.54)
+					(name "MTCK"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "20"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -17.78 180)
+					(length 2.54)
+					(name "USB_DN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "21"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -20.32 180)
+					(length 2.54)
+					(name "USB_DP"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "22"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -22.86 180)
+					(length 2.54)
+					(name "VBAT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "23"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -25.4 180)
+					(length 2.54)
+					(name "GND_BAT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "24"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -30.48 90)
+					(length 2.54)
+					(name "GND_TH"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "25"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4683,7 +4882,7 @@
 			)
 		)
 		(property "Value" "Seeed_XIAO_ESP32S3"
-			(at 208.28 144.78 0)
+			(at 208.28 162.56 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4777,6 +4976,39 @@
 		)
 		(pin "14"
 			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee0")
+		)
+		(pin "15"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee1")
+		)
+		(pin "16"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee2")
+		)
+		(pin "17"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee3")
+		)
+		(pin "18"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee4")
+		)
+		(pin "19"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee5")
+		)
+		(pin "20"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee6")
+		)
+		(pin "21"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee7")
+		)
+		(pin "22"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee8")
+		)
+		(pin "23"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117ee9")
+		)
+		(pin "24"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117eea")
+		)
+		(pin "25"
+			(uuid "9a8914d1-926b-5a05-bb9d-605006117eeb")
 		)
 		(instances
 			(project "echelon_ex5s_controller"
@@ -6706,6 +6938,149 @@
 				)
 			)
 		)
+	)
+	(label "+12V_RAW"
+		(at 250.19 165.1 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "9200a200-2000-4000-8000-000000000011")
+	)
+	(label "+12V_SCREEN"
+		(at 257.81 165.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "9200a200-2000-4000-8000-000000000012")
+	)
+	(symbol
+		(lib_id "Jumper:SolderJumper_2_Open")
+		(at 254.0 165.1 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "9200a200-2000-4000-8000-000000000030")
+		(property "Reference" "JP2"
+			(at 254.0 161.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "12V_Bypass"
+			(at 254.0 168.91 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Project_Footprints:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm"
+			(at 254.0 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 254.0 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Open-by-default 12V passthrough bridge (+12V_RAW to +12V_SCREEN for always-on J4)"
+			(at 254.0 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "9200a200-2000-4000-8000-000000000031")
+		)
+		(pin "2"
+			(uuid "9200a200-2000-4000-8000-000000000032")
+		)
+		(instances
+			(project "echelon_ex5s_controller"
+				(path "/828524c8-f38d-5a8c-83eb-b7da8b0d70f2"
+					(reference "JP2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(no_connect
+		(at 195.58 144.78)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f01")
+	)
+	(no_connect
+		(at 195.58 147.32)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f02")
+	)
+	(no_connect
+		(at 195.58 149.86)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f03")
+	)
+	(no_connect
+		(at 195.58 152.4)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f04")
+	)
+	(no_connect
+		(at 195.58 154.94)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f05")
+	)
+	(no_connect
+		(at 220.98 144.78)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f06")
+	)
+	(no_connect
+		(at 220.98 147.32)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f07")
+	)
+	(no_connect
+		(at 220.98 149.86)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f08")
+	)
+	(no_connect
+		(at 220.98 152.4)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f09")
+	)
+	(no_connect
+		(at 220.98 154.94)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f0a")
+	)
+	(no_connect
+		(at 208.28 160.02)
+		(uuid "9a8914d1-926b-5a05-bb9d-605006117f0b")
 	)
 	(sheet_instances
 		(path "/"

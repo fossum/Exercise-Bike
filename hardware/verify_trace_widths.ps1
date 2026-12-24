@@ -92,6 +92,13 @@ foreach ($fp in $fpMatches) {
         $lx = [double]$patMatch.Groups[1].Value
         $ly = [double]$patMatch.Groups[2].Value
 
+        $pszMatch = [regex]::Match($pbody, '\(size\s+([-0-9.]+)\s+([-0-9.]+)\)')
+        $pw = if ($pszMatch.Success) { [double]$pszMatch.Groups[1].Value } else { 0.0 }
+        $ph = if ($pszMatch.Success) { [double]$pszMatch.Groups[2].Value } else { 0.0 }
+        if ([math]::Abs([math]::Abs($frotDeg % 180) - 90) -lt 1.0) {
+            $tmp = $pw; $pw = $ph; $ph = $tmp
+        }
+
         $wx = Round-Coord ($fx + $lx * $cosR + $ly * $sinR)
         $wy = Round-Coord ($fy - $lx * $sinR + $ly * $cosR)
 
@@ -113,6 +120,8 @@ foreach ($fp in $fpMatches) {
             Net    = $pnet
             X      = $wx
             Y      = $wy
+            W      = $pw
+            H      = $ph
             Layers = $layers
         }
         $padLookup[$padObj.Key] = $padObj
@@ -294,6 +303,23 @@ function Test-EndToEndWidth {
             Add-Edge $kf $kb $inf "Via ($($v.X),$($v.Y))"
         }
     }
+    if ($padsByNet.ContainsKey($Net)) {
+        foreach ($p in $padsByNet[$Net]) {
+            if ($p.W -le 0 -or $p.H -le 0) { continue }
+            $hw = $p.W / 2.0 + $tol
+            $hh = $p.H / 2.0 + $tol
+            foreach ($s in $rawSegs) {
+                if ($p.Layers -notcontains $s.Layer) { continue }
+                $pk = Point-Key $s.Layer $p.X $p.Y
+                foreach ($ep in @(@($s.X1, $s.Y1), @($s.X2, $s.Y2))) {
+                    if (([math]::Abs($ep[0] - $p.X) -le $hw) -and ([math]::Abs($ep[1] - $p.Y) -le $hh)) {
+                        $ek = Point-Key $s.Layer $ep[0] $ep[1]
+                        if ($ek -ne $pk) { Add-Edge $pk $ek $inf "Pad $($p.Key) copper" }
+                    }
+                }
+            }
+        }
+    }
 
     # Widest-bottleneck Dijkstra from pFrom to pTo
     $best = @{}
@@ -361,6 +387,8 @@ $requiredPaths = @(
     @{ Net = "/+12V_RAW";    From = "J1.8"; To = "Q1.1"; Min = 1.5 },
     @{ Net = "/+12V_RAW";    From = "J1.8"; To = "Q1.2"; Min = 1.5 },
     @{ Net = "/+12V_RAW";    From = "J1.8"; To = "Q1.3"; Min = 1.5 },
+    @{ Net = "/+12V_RAW";    From = "J1.8"; To = "JP2.1"; Min = 1.5 },
+    @{ Net = "/+12V_SCREEN"; From = "JP2.2"; To = "J4.1"; Min = 1.5 },
     @{ Net = "/+12V_SCREEN"; From = "Q1.5"; To = "J4.1"; Min = 1.5 },
     @{ Net = "/+12V_SCREEN"; From = "Q1.6"; To = "J4.1"; Min = 1.5 },
     @{ Net = "/+12V_SCREEN"; From = "Q1.7"; To = "J4.1"; Min = 1.5 },

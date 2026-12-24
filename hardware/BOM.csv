@@ -31,6 +31,7 @@ R5,Switched 12V Screen Output,Gate Drive / Divider Resistor,RC0805FR-0722KL,0805
 R6,Switched 12V Screen Output,MCU Series Gate Resistor,RC0805FR-071KL,0805,"1kOhm, 1% (D7/GPIO 44 to Q2 gate series protection/damping)",1,DigiKey,Main Controller
 C12,Switched 12V Screen Output,Soft-Start Capacitor,CC0805KRX7R9BB104,0805,"100nF, 50V, X7R (across Q1 S-G; ~2-5ms inrush-limiting ramp with R4||R5)",1,DigiKey,Main Controller
 D3,Switched 12V Screen Output,Inductive Turn-Off Catch Diode,1N5819-E3/54,DO-41 (TH),"40V, 1A Schottky (cathode to +12V_SCREEN, anode to GND; clamps harness turn-off undershoot)",1,DigiKey,Main Controller
+JP2,Switched 12V Screen Output,12V Passthrough Bypass Jumper,PCB Solder Jumper (Open, DNP),SolderJumper 2-Pad Open,"Open by default (switched via Q1/D7); solder-bridge Pad 1 (+12V_RAW) to Pad 2 (+12V_SCREEN) for always-on 12V passthrough to J4 (solid fillet recommended for 3A loads)",1,N/A,Main Controller
 J5,Frame LED Drive,2-Pin Frame LED Header,Generic 1x2 2.54mm Header,PinHeader 1x02 (2.54mm),"Frame status LED (Pin 1 GND cathode, Pin 2 Anode via R8)",1,DigiKey,Main Controller
 R8,Frame LED Drive,Current-Limiting Resistor,CFR-25JB-52-100R (Generic 1/4W),Axial TH (DIN0207),"100 ohm, 1/4W, 5% series resistor from D1/GPIO 2 to J5 Pin 2",1,DigiKey,Main Controller
 BZ1,Wake Audio,Passive Piezo Buzzer,PS1240P02BT (TDK),Radial TH (12.2mm, P5.0mm),"4kHz passive piezo transducer for boot/wake chimes (+ via R9, - to GND)",1,DigiKey,Main Controller
