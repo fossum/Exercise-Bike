@@ -1394,7 +1394,7 @@
 		(uuid "6bbecb14-5a79-5595-9910-9ca0d15d0082")
 		(at 151 106.5)
 		(property "Reference" "Q2"
-			(at 0 -2.2 0)
+			(at 0 -2.4 0)
 			(layer "F.SilkS")
 			(uuid "ef7da273-90f2-544a-ace8-12ee80390807")
 			(effects
@@ -1677,7 +1677,7 @@
 		(uuid "9868b730-b15c-57e3-b9b7-731390d25911")
 		(at 126.5 119 180)
 		(property "Reference" "J3"
-			(at 2.5 -2 180)
+			(at -3.2 3.2 180)
 			(layer "F.SilkS")
 			(uuid "8b765989-0c18-596c-bb6f-3687a10ab37a")
 			(effects
@@ -3088,7 +3088,7 @@
 		(uuid "fc45deb2-28a4-5b6c-9bb3-4a0f5802ca06")
 		(at 159 120.6)
 		(property "Reference" "J4"
-			(at 0 -2.1 0)
+			(at 0 2.0 0)
 			(layer "F.SilkS")
 			(uuid "3fb0545c-bb72-572d-910c-2809e60dff02")
 			(effects
