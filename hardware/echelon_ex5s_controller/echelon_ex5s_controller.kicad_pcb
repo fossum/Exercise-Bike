@@ -3281,6 +3281,94 @@
 		)
 		(embedded_fonts no)
 	)
+	(footprint "Project_Footprints:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm"
+		(layer "F.Cu")
+		(uuid "9200a200-2000-4000-8000-000000000100")
+		(at 160.55 113 180)
+		(property "Reference" "JP2"
+			(at 0 2.2 180)
+			(layer "F.SilkS")
+			(uuid "9200a200-2000-4000-8000-000000000101")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "12V_Bypass"
+			(at 0 -2.2 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9200a200-2000-4000-8000-000000000102")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9200a200-2000-4000-8000-000000000103")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Open-by-default 12V passthrough bridge (+12V_RAW to +12V_SCREEN for always-on J4)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9200a200-2000-4000-8000-000000000104")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -1.4 -1.1)
+			(end 1.4 1.1)
+			(stroke
+				(width 0.15)
+				(type default)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "9200a200-2000-4000-8000-000000000105")
+		)
+		(fp_rect
+			(start -1.65 -1.8)
+			(end 1.65 1.9)
+			(stroke
+				(width 0.05)
+				(type default)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "9200a200-2000-4000-8000-000000000106")
+		)
+		(pad "1" smd rect
+			(at -0.65 0 180)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(net "/+12V_RAW")
+			(uuid "9200a200-2000-4000-8000-000000000107")
+		)
+		(pad "2" smd rect
+			(at 0.65 0 180)
+			(size 1 1.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(net "/+12V_SCREEN")
+			(uuid "9200a200-2000-4000-8000-000000000108")
+		)
+		(embedded_fonts no)
+	)
 	(gr_rect
 		(start 100 70)
 		(end 170 125)
@@ -3351,6 +3439,17 @@
 		(at 164.5 82.5 0)
 		(layer "F.SilkS")
 		(uuid "f42d3224-b59e-55c0-8d5a-24f4dbf3a89b")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "12V BYPASS"
+		(at 162.4 115.2 0)
+		(layer "F.SilkS")
+		(uuid "9200a200-2000-4000-8000-000000000109")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -4373,6 +4472,38 @@
 		(layer "F.Cu")
 		(net "/FRAME_LED_ANODE")
 		(uuid "b8f8a99b-4be1-5011-8d2d-d05b8d8d244a")
+	)
+	(segment
+		(start 161.4 113)
+		(end 161.4 110.8)
+		(width 1.5)
+		(layer "F.Cu")
+		(net "/+12V_RAW")
+		(uuid "9200a200-2000-4000-8000-000000000110")
+	)
+	(segment
+		(start 159.7 113)
+		(end 156.475 113)
+		(width 1.5)
+		(layer "F.Cu")
+		(net "/+12V_SCREEN")
+		(uuid "9200a200-2000-4000-8000-000000000111")
+	)
+	(segment
+		(start 161.2 110.8)
+		(end 161.4 110.8)
+		(width 1.5)
+		(layer "B.Cu")
+		(net "/+12V_RAW")
+		(uuid "9200a200-2000-4000-8000-000000000113")
+	)
+	(via
+		(at 161.4 110.8)
+		(size 1.1)
+		(drill 0.55)
+		(layers "F.Cu" "B.Cu")
+		(net "/+12V_RAW")
+		(uuid "9200a200-2000-4000-8000-000000000112")
 	)
 	(zone
 		(net "/GND")

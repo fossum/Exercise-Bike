@@ -75,7 +75,7 @@ Connector pinouts for the `70.0 mm × 55.0 mm` carrier PCB (`hardware/echelon_ex
 
 | Pin | Symbol Pin | PCB Net | Connected To | Description |
 | --- | --- | --- | --- | --- |
-| 1 | `Pin_1` | `+12V_SCREEN` | `Q1` Drain (Pins 5–8), `D3` Cathode | Switched `+12V` display power output (up to `3 A` continuous; soft-started via `Q1`/`C12`; OFF in standby/reset). |
+| 1 | `Pin_1` | `+12V_SCREEN` | `Q1` Drain (Pins 5–8), `D3` Cathode, `JP2` Pad 2 | Switched `+12V` display power output (up to `3 A` continuous; soft-started via `Q1`/`C12`; OFF in standby/reset). Bridge `JP2` (open by default) to bypass `Q1`/`D7` for always-on `+12V_RAW` passthrough. |
 | 2 | `Pin_2` | `GND` | Common `GND` | Display ground return (solidly tied to carrier ground plane). |
 
 ### `J5` — `Frame_LED_2Pin` (`1x02`, `2.54 mm` Pitch)
