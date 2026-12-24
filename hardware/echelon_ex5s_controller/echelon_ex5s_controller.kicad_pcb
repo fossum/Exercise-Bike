@@ -769,7 +769,7 @@
 		(uuid "3c020656-8cc9-5394-98b0-c58e69aa8fbd")
 		(at 109.5 115.8)
 		(property "Reference" "C6"
-			(at 0 -5.2 0)
+			(at 5.2 0 0)
 			(layer "F.SilkS")
 			(uuid "fc39fbd0-f38e-55df-890a-55604dcfa766")
 			(effects
@@ -1644,7 +1644,7 @@
 		(uuid "9200a200-2000-4000-8000-000000000100")
 		(at 159 115 180)
 		(property "Reference" "JP2"
-			(at 0 2.2 180)
+			(at 3.6 0 180)
 			(layer "F.SilkS")
 			(uuid "9200a200-2000-4000-8000-000000000101")
 			(effects
@@ -1814,7 +1814,7 @@
 		(uuid "9868b730-b15c-57e3-b9b7-731390d25911")
 		(at 132.31 121)
 		(property "Reference" "J3"
-			(at -3.2 3.2 180)
+			(at 0 -3.5 0)
 			(layer "F.SilkS")
 			(uuid "8b765989-0c18-596c-bb6f-3687a10ab37a")
 			(effects
@@ -3728,7 +3728,7 @@
 		)
 	)
 	(gr_text "12V BYPASS"
-		(at 162.8 117.2 0)
+		(at 159 113.2 0)
 		(layer "F.SilkS")
 		(uuid "9200a200-2000-4000-8000-000000000109")
 		(effects
